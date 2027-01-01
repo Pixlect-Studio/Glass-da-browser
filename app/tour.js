@@ -13,7 +13,7 @@
       extra: () => pick(now.engines, now.engine, v => api.set("engine", v)),
       legal: () => ["These search engines belong to their own companies and have their own privacy policies."] },
     { at: "#favs", title: "Add your own sites", text: "Click Add site to put any website here. Right-click one to change its name or picture." },
-    { at: "#set", title: "Glass mode and Customize", text: "Glass mode shows your desktop through the browser. Customize changes the fonts, clock, colors and background." },
+    { at: "#set", title: "Glass mode and Customize", text: "Glass mode shows your desktop through the browser. Customize changes the fonts, clock, colors and background. Don't want your apps to show? Turn off Desktop apps there." },
     { icon: 1, title: "You're ready", text: "A few handy shortcuts:", extra: keys, next: "Start browsing", legal: () => ["Want to see this again? Open the menu (three dots) and choose Show the tour."] }
   ];
   function put() {

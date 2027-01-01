@@ -20,6 +20,10 @@ Inter, Nunito, Source Serif, Playfair Display, Space Grotesk, Oswald, Orbitron, 
 
 Google is a trademark of Google LLC. DuckDuckGo is a trademark of Duck Duck Go, Inc. Bing and Windows are trademarks of Microsoft Corporation.
 
+## Using our code
+
+You're free to copy (fork), edit and share the code. You must always give Pixlect Studio at least 75% of the credit for making the base code, where people can easily see it. See [LICENSE.md](LICENSE.md).
+
 ## NSIS
 
 Makes the installer.

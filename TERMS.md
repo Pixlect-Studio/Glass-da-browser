@@ -6,7 +6,7 @@ These terms cover Liquid Browser, made by Pixlect Studio. By using it, you agree
 
 ## Using it
 
-Liquid Browser is free. You may install it on as many computers as you like. Don't use it to break the law or to harm other people or their computers.
+Liquid Browser is free. You may install it on as many computers as you like. Don't use it to break the law or to harm other people or their computers. Showing your desktop apps in glass mode is optional, and you can turn it off in Customize.
 
 ## Websites aren't ours
 

@@ -1,13 +1,14 @@
 {
   "name": "liquid-browser",
   "productName": "Liquid Browser",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "A desktop web browser with a liquid glass look",
-  "author": "Liquid Browser",
+  "author": "Pixlect Studio",
+  "license": "SEE LICENSE IN LICENSE.md",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=4.0.0 build/installer.nsi"
+    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=4.0.1 build/installer.nsi"
   },
   "build": {
     "appId": "com.glassbrowser.app",

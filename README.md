@@ -33,6 +33,21 @@ npm run dist     # make the installer in dist/
 
 `native/desktop-icons.exe` is built from `native/desktop-icons.cpp` with MinGW-w64.
 
+## License
+
+**Free to fork and edit, but I always need 75% credit for making the base code.**
+
+Put this where people can easily see it in your version:
+
+> Based on Liquid Browser by Pixlect Studio (75% credit for the base code). Changes by YOUR NAME.
+
+The full rules are in [LICENSE.md](LICENSE.md).
+
+## Your data
+
+- Your data isn't sent to us at all.
+- Showing your desktop apps is optional. Turn it off in **Customize** with **Desktop apps**.
+
 ## Terms, privacy and credits
 
 [Terms of use](TERMS.md) · [Privacy policy](PRIVACY.md) · [Credits](CREDITS.md)
