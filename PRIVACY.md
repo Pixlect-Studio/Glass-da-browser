@@ -22,4 +22,4 @@ Websites must ask first. Your answer lasts until you close the browser.
 
 ## Questions
 
-Ask us at https://github.com/Pixlect-Studio/Glass-da-browser/issues
+Ask us at https://github.com/Pixlect-Studio/Liquid-Browser/issues
