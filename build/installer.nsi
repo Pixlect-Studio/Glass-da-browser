@@ -1,6 +1,6 @@
 Unicode true
 !ifndef VERSION
-!define VERSION "4.0.0"
+!define VERSION "4.0.2"
 !endif
 !include MUI2.nsh
 !include LogicLib.nsh
@@ -14,6 +14,7 @@ InstallDir "$LOCALAPPDATA\Programs\Liquid Browser"
 RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+SetCompressorDictSize 96
 BrandingText "${APP} ${VERSION}"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
@@ -89,7 +90,8 @@ Section "Install"
   ClearErrors
   SetOutPath "$INSTDIR"
   SetOverwrite try
-  File /r "..\dist\win-unpacked\*.*"
+  ; dxcompiler/dxil only speed up WebGPU, and Chromium falls back to d3dcompiler_47. Leaving them out keeps this under GitHub's 100 MB file limit.
+  File /r /x dxcompiler.dll /x dxil.dll "..\dist\win-unpacked\*.*"
   SetDetailsPrint both
   ${If} ${Errors}
   ${OrIfNot} ${FileExists} "$INSTDIR\${EXE}"

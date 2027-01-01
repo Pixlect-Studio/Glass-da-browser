@@ -10,7 +10,7 @@ A web browser for Windows with a liquid glass look. It starts plain and simple. 
 
 ## Install
 
-1. Open [Releases](../../releases/latest) and download `Liquid-Browser-Setup.exe`.
+1. Open the [Liquid Browser website](https://pixlect-studio.github.io/Liquid-Browser/) and click **Download for Windows**.
 2. Run it. No admin password is needed.
 
 Works on 64-bit Windows 10 and 11. The installer isn't signed yet, so Windows may warn that the publisher is unknown.

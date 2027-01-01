@@ -532,7 +532,7 @@ function createWindow() {
   win.webContents.once("did-finish-load", () => {
     const open = cfg.open.slice(0, 30), extra = argUrl(process.argv);
     wall.start(); wall.on(cfg.glass); syncApps(); moved();
-    updater.start({ repo: require("../package.json").updateRepo, toast: d => !win.isDestroyed() && win.webContents.send("toast", d) });
+    updater.start({ toast: d => !win.isDestroyed() && win.webContents.send("toast", d) });
     open.forEach(u => addTab(u, { background: true }));
     if (extra) addTab(extra); else if (open.length && cfg.welcomed) select(tabs[0].id); else if (cfg.welcomed) newTab(); else addTab();
   });
