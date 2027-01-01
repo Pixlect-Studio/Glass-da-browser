@@ -1,7 +1,7 @@
 // Looks at the latest GitHub release, downloads it, checks it, and offers a restart.
 const { app, net } = require("electron");
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), { spawn } = require("child_process");
-const NAME = "Glass-da-browser-Setup.exe";
+const NAME = "Liquid-Browser-Setup.exe";
 let repo, toast, ready = "", busy = false;
 const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 const offer = v => toast({ text: `Version ${v} is ready`, update: true, stay: true });
@@ -16,7 +16,7 @@ async function check(loud) {
     const rel = await r.json(), v = (/^v?(\d+\.\d+\.\d+)$/.exec(rel.tag_name || "") || [])[1];
     if (!v || !newer(v, app.getVersion())) { if (loud) toast({ text: "You have the newest version" }); return; }
     const a = (rel.assets || []).find(x => x.name === NAME), sum = a && (/^sha256:([\da-f]{64})$/i.exec(a.digest || "") || [])[1];
-    if (!sum || !a.browser_download_url.startsWith(`https://github.com/${repo}/releases/download/`)) throw 0;
+    if (!sum || !new RegExp(`^https://github\\.com/${repo.split("/")[0]}/[\\w.-]+/releases/download/`).test(a.browser_download_url)) throw 0;
     if (process.platform !== "win32") return;
     if (loud) toast({ text: `Downloading version ${v}…`, stay: true });
     const f = await net.fetch(a.browser_download_url, { credentials: "omit" });

@@ -9,7 +9,7 @@ const path = require("path"), fs = require("fs"), { pathToFileURL } = require("u
 
 protocol.registerSchemesAsPrivileged([{ scheme: "glass", privileges: { standard: true, secure: true } }]);
 // Sites reject unknown browser names, so report the plain Chromium version underneath.
-app.userAgentFallback = app.userAgentFallback.replace(/\s(?:Electron|Glass-da-browser|glass-browser|GlassBrowser|Glass Browser)\/\S+/gi, "");
+app.userAgentFallback = app.userAgentFallback.replace(/\s(?:Electron|Liquid Browser|LiquidBrowser|liquid-browser|Glass-da-browser|glass-browser|GlassBrowser|Glass Browser)\/\S+/gi, "");
 const closing = process.argv.includes("--quit");
 if (!app.requestSingleInstanceLock() || closing) app.exit(0);
 
@@ -22,6 +22,7 @@ const ENGINES = {
   bing: ["Bing", "https://www.bing.com/search?q="]
 };
 const DEFAULTS = {
+  welcomed: false,
   look: 0, apps: true, picture: "", auto: null, style: {}, live: true, glass: false, clarity: 55, off: [], engine: "google", open: [], bounds: null,
   favorites: [
     { title: "YouTube", url: "https://www.youtube.com/" }, { title: "Google", url: "https://www.google.com/" },
@@ -37,6 +38,7 @@ try { cfg = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file, "utf8")) }; } cat
 if (cfg.look < 3) { cfg.look = 3; cfg.glass = false; }
 if (cfg.auto === null) cfg.auto = !cfg.picture; // auto = follow the desktop wallpaper
 cfg.style = Style.clean(cfg.style);
+if (process.env.GLASS_NO_WELCOME) cfg.welcomed = true; // for automated tests
 let saveTimer;
 const write = () => { clearTimeout(saveTimer); try { fs.writeFileSync(file + ".tmp", JSON.stringify(cfg, null, 1)); fs.renameSync(file + ".tmp", file); } catch {} };
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(write, 300); };
@@ -122,7 +124,7 @@ async function siteFont(t) {
     mine.css = css;
   } catch {}
 }
-function customize() { if (!active) return; const c = wc(); if (c.getURL() === HOME) c.send("customize"); else { c.loadURL(HOME).catch(() => {}); c.once("did-finish-load", () => setTimeout(() => !c.isDestroyed() && c.send("customize"), 300)); } }
+function toHome(msg) { if (!active) return; const c = wc(); if (c.getURL() === HOME) c.send(msg); else { c.loadURL(HOME).catch(() => {}); c.once("did-finish-load", () => setTimeout(() => !c.isDestroyed() && c.send(msg), 300)); } }
 function updateGlass() {
   save(); push(); layout(); wall.on(cfg.glass); syncApps(); showApps(); moved();
   for (const t of tabs) {
@@ -132,7 +134,7 @@ function updateGlass() {
     else c.send("home", homeState());
   }
 }
-const homeState = () => ({ picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, live: cfg.live, glass: cfg.glass, apps: cfg.apps, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
+const homeState = () => ({ welcomed: cfg.welcomed, picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, live: cfg.live, glass: cfg.glass, apps: cfg.apps, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
 
 // ---------- tabs ----------
 function addTab(url = HOME, { background = false, index } = {}) {
@@ -340,6 +342,8 @@ ipcMain.on("home-set", (e, k, v) => {
   if (!fromHome(e)) return;
   if (k === "go") return CMD.go(String(v));
   if (k === "app") return void desktop.open(v).then(err => err && win.webContents.send("toast", { text: "Couldn't open that app" }));
+  if (k === "welcomed") { cfg.welcomed = true; save(); return; }
+  if (k === "about") return void addTab("glass://about/" + (["terms", "privacy", "credits"].includes(v) ? "#" + v : ""));
   if (k === "glass") cfg.glass = !!v;
   else if (k === "apps" || k === "live") { cfg[k] = !!v; updateGlass(); return showApps(); }
   else if (k === "style") { cfg.style = v === "reset" ? Style.clean() : Style.clean(v, cfg.style); save(); push(); toHomes("home", homeState()); for (const t of tabs) siteFont(t); return; }
@@ -360,7 +364,7 @@ function menuTemplate() {
     { label: "Reopen closed tab", accelerator: "CmdOrCtrl+Shift+T", enabled: !!closed.length, click: () => closed.length && addTab(closed.pop()) },
     { type: "separator" },
     { label: "Glass mode", type: "checkbox", checked: cfg.glass, accelerator: "Alt+Shift+G", click: toggleGlass },
-    { label: "Customize…", click: customize },
+    { label: "Customize…", click: () => toHome("customize") },
     { label: "Choose background picture…", click: choosePicture },
     { label: "Auto background (follow my desktop)", type: "checkbox", checked: cfg.auto, click: () => setAuto(!cfg.auto) },
     { label: web ? `Glass on ${hostOf(u)}` : "Glass on this site", type: "checkbox", enabled: web && cfg.glass, checked: web && !cfg.off.includes(hostOf(u)), click: toggleSite },
@@ -371,7 +375,9 @@ function menuTemplate() {
     { type: "separator" },
     { label: "Open downloads folder", click: () => shell.openPath(app.getPath("downloads")) },
     { label: "Clear browsing data…", click: clearData },
-    { label: `Glass-da-browser ${app.getVersion()}: check for updates`, click: () => updater.check(true) },
+    { label: `Liquid Browser ${app.getVersion()}: check for updates`, click: () => updater.check(true) },
+    { label: "Show the tour", click: () => toHome("tour") },
+    { label: "Terms, privacy and credits", click: () => addTab("glass://about/") },
     { label: "Developer tools", accelerator: "F12", click: () => wc()?.toggleDevTools() },
     { type: "separator" }, { label: "Quit", accelerator: "CmdOrCtrl+Q", click: () => app.quit() }
   ]);
@@ -508,7 +514,7 @@ function moved() {
 // ---------- window ----------
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 820, ...(cfg.bounds || {}), minWidth: 560, minHeight: 420, show: false, title: "Glass-da-browser", icon: path.join(__dirname, "icon.png"),
+    width: 1280, height: 820, ...(cfg.bounds || {}), minWidth: 560, minHeight: 420, show: false, title: "Liquid Browser", icon: path.join(__dirname, "icon.png"),
     titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#ffffff", height: 50 }, backgroundColor: "#f5f5f7",
     ...(process.platform === "darwin" ? { trafficLightPosition: { x: 18, y: 20 } } : {}),
     webPreferences: { preload: path.join(__dirname, "ui-preload.js"), sandbox: true, contextIsolation: true }
@@ -528,7 +534,7 @@ function createWindow() {
     wall.start(); wall.on(cfg.glass); syncApps(); moved();
     updater.start({ repo: require("../package.json").updateRepo, toast: d => !win.isDestroyed() && win.webContents.send("toast", d) });
     open.forEach(u => addTab(u, { background: true }));
-    if (extra) addTab(extra); else if (open.length) select(tabs[0].id); else newTab();
+    if (extra) addTab(extra); else if (open.length && cfg.welcomed) select(tabs[0].id); else if (cfg.welcomed) newTab(); else addTab();
   });
 }
 const argUrl = a => a.slice(1).find(isWeb);
@@ -537,8 +543,8 @@ app.on("will-quit", () => desktop.stop());
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
-  const pages = { home: "home.html", error: "error.html" };
-  const assets = { "/tokens.css": "tokens.css", "/home.js": "home.js", "/lens.js": "lens.js", "/icon.js": "icon.js", "/style.js": "style.js", "/fonts.css": "fonts.css", "/drop.js": "drop.js", "/error.js": "error.js" };
+  const pages = { home: "home.html", error: "error.html", about: "about.html" };
+  const assets = { "/tokens.css": "tokens.css", "/home.js": "home.js", "/lens.js": "lens.js", "/icon.png": "icon.png", "/tour.js": "tour.js", "/icon.js": "icon.js", "/style.js": "style.js", "/fonts.css": "fonts.css", "/drop.js": "drop.js", "/error.js": "error.js" };
   protocol.handle("glass", r => {
     const u = new URL(r.url), f = u.pathname === "/" ? pages[u.hostname] : assets[u.pathname] || (/^\/fonts\/[\w-]+\.woff2$/.test(u.pathname) && u.pathname.slice(1));
     return f ? net.fetch(pathToFileURL(path.join(__dirname, f)).toString()) : new Response("Not found", { status: 404 });

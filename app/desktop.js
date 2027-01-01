@@ -143,7 +143,7 @@ async function fromFolders() {
   const dirs = process.env.GLASS_DESKTOP ? [process.env.GLASS_DESKTOP] : process.platform === "win32" ? [app.getPath("desktop"), path.join(process.env.PUBLIC || "C:\\Users\\Public", "Desktop")] : [];
   const found = [];
   for (const d of dirs) try {
-    for (const f of await fs.promises.readdir(d)) if (TYPES.test(f) && !/^glass[- ](da-)?browser\.lnk$/i.test(f)) found.push(path.join(d, f));
+    for (const f of await fs.promises.readdir(d)) if (TYPES.test(f) && !/^(glass[- ](da-)?|liquid )browser\.lnk$/i.test(f)) found.push(path.join(d, f));
   } catch {}
   const out = [];
   for (const p of found.slice(0, 80)) {

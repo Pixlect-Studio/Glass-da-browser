@@ -1,10 +1,12 @@
-# Glass-da-browser
+<img src="build/icon.png" width="96" alt="Liquid Browser icon">
+
+# Liquid Browser
 
 A web browser for Windows with a liquid glass look. It starts plain and simple. Turn on **Glass mode** and your desktop shows through the whole browser, websites included.
 
 ## Install
 
-1. Open [Releases](../../releases/latest) and download `Glass-da-browser-Setup.exe`.
+1. Open [Releases](../../releases/latest) and download `Liquid-Browser-Setup.exe`.
 2. Run it. No admin password is needed.
 
 Works on 64-bit Windows 10 and 11. The installer isn't signed yet, so Windows may warn that the publisher is unknown.
@@ -31,6 +33,6 @@ npm run dist     # make the installer in dist/
 
 `native/desktop-icons.exe` is built from `native/desktop-icons.cpp` with MinGW-w64.
 
-## Credits
+## Terms, privacy and credits
 
-Built with [Electron](https://www.electronjs.org). Logos come from [Simple Icons](https://simpleicons.org) and belong to their owners. Font licenses are in `app/fonts/LICENSES.txt`.
+[Terms of use](TERMS.md) · [Privacy policy](PRIVACY.md) · [Credits](CREDITS.md)

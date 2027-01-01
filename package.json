@@ -1,13 +1,13 @@
 {
-  "name": "glass-da-browser",
-  "productName": "Glass-da-browser",
-  "version": "3.6.0",
+  "name": "liquid-browser",
+  "productName": "Liquid Browser",
+  "version": "4.0.0",
   "description": "A desktop web browser with a liquid glass look",
-  "author": "Glass-da-browser",
+  "author": "Liquid Browser",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=3.6.0 build/installer.nsi"
+    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=4.0.0 build/installer.nsi"
   },
   "build": {
     "appId": "com.glassbrowser.app",
@@ -23,7 +23,7 @@
     },
     "win": {
       "icon": "build/icon.ico",
-      "executableName": "GlassDaBrowserApp"
+      "executableName": "LiquidBrowser"
     },
     "extraResources": [
       {

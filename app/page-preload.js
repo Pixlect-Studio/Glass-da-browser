@@ -6,6 +6,7 @@ if (location.protocol === "glass:" && location.hostname === "home") contextBridg
   site: v => ipcRenderer.invoke("home-site", v),
   wall: () => ipcRenderer.invoke("home-wall"),
   onWall: f => ipcRenderer.on("wall", () => f()),
+  onTour: f => ipcRenderer.on("tour", () => f()),
   onCustomize: f => ipcRenderer.on("customize", () => f()),
   onApps: f => ipcRenderer.on("apps", () => f()),
   onPos: f => ipcRenderer.on("pos", (_, p) => f(p)),

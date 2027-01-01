@@ -1,16 +1,16 @@
 Unicode true
 !ifndef VERSION
-!define VERSION "3.6.0"
+!define VERSION "4.0.0"
 !endif
 !include MUI2.nsh
 !include LogicLib.nsh
-!define APP "Glass-da-browser"
-!define EXE "GlassDaBrowserApp.exe"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassDaBrowser"
+!define APP "Liquid Browser"
+!define EXE "LiquidBrowser.exe"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LiquidBrowser"
 Name "${APP}"
-OutFile "..\dist\${APP}-Setup.exe"
+OutFile "..\dist\Liquid-Browser-Setup.exe"
 ; One fixed folder per user: no admin password, and uninstalling can only ever remove this folder.
-InstallDir "$LOCALAPPDATA\Programs\Glass-da-browser"
+InstallDir "$LOCALAPPDATA\Programs\Liquid Browser"
 RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor /SOLID lzma
@@ -65,7 +65,7 @@ VIAddVersionKey "LegalCopyright" "Pixlect Studio"
 !macroend
 
 Function .onInit
-  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Glass-da-browser"
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Liquid Browser"
 FunctionEnd
 
 ; Updates started inside the browser are quiet, then open the new version.
@@ -78,6 +78,7 @@ Section "Install"
   SetDetailsPrint both
   DetailPrint "Checking for an open browser..."
   !insertmacro WAITCLOSED "$INSTDIR\${EXE}" "yes" new
+  !insertmacro WAITCLOSED "$LOCALAPPDATA\Programs\Glass-da-browser\GlassDaBrowserApp.exe" "yes" p36
   !insertmacro WAITCLOSED "$LOCALAPPDATA\GlassBrowser\app\GlassDaBrowserApp.exe" "no" p35
   !insertmacro WAITCLOSED "$LOCALAPPDATA\GlassBrowser\app\Glass Browser.exe" "no" p34
   !insertmacro WAITCLOSED "$LOCALAPPDATA\Programs\Glass Browser\Glass Browser.exe" "no" old
@@ -98,6 +99,10 @@ Section "Install"
   ${EndIf}
 
   ; Tidy up versions from before this installer.
+  RMDir /r "$LOCALAPPDATA\Programs\Glass-da-browser"
+  Delete "$DESKTOP\Glass-da-browser.lnk"
+  Delete "$SMPROGRAMS\Glass-da-browser.lnk"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassDaBrowser"
   RMDir /r "$LOCALAPPDATA\GlassBrowser\app"
   RMDir "$LOCALAPPDATA\GlassBrowser"
   RMDir /r "$LOCALAPPDATA\Programs\Glass Browser"
@@ -107,6 +112,8 @@ Section "Install"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassBrowser"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; Tell Windows to refresh its saved icons.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}"
   CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}"
   WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"
@@ -123,6 +130,6 @@ Section "Uninstall"
   !insertmacro WAITCLOSED "$INSTDIR\${EXE}" "yes" un
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"
-  RMDir /r "$LOCALAPPDATA\Programs\Glass-da-browser"
+  RMDir /r "$LOCALAPPDATA\Programs\Liquid Browser"
   DeleteRegKey HKCU "${KEY}"
 SectionEnd
