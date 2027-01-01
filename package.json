@@ -1,0 +1,40 @@
+{
+  "name": "glass-da-browser",
+  "productName": "Glass-da-browser",
+  "version": "3.6.0",
+  "description": "A desktop web browser with a liquid glass look",
+  "author": "Glass-da-browser",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=3.6.0 build/installer.nsi"
+  },
+  "build": {
+    "appId": "com.glassbrowser.app",
+    "files": [
+      "app/**/*"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "executableName": "GlassDaBrowserApp"
+    },
+    "extraResources": [
+      {
+        "from": "native/desktop-icons.exe",
+        "to": "glass-desktop-icons.exe"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "updateRepo": "Pixlect-Studio/Glass-da-browser"
+}

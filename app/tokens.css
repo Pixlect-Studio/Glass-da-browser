@@ -1,0 +1,26 @@
+@import "fonts.css";
+:root{color-scheme:light;--on:#0a6cff;--ink:#0b1526;--soft:#3b4863}
+*{box-sizing:border-box}
+html,body{background:transparent}
+body{margin:0;font:14px/1.4 var(--font,"Segoe UI",system-ui,sans-serif);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+#wall{position:fixed;left:0;top:0;z-index:-2;background:#1c6fc4 0 0/100% 100% no-repeat;transform-origin:0 0;width:200vw;height:200vh}
+/* Plain look: flat and quiet, follows the Windows light or dark setting. */
+:root{--bg:#f5f5f7;--field:#e4e4e8;--line:#d2d2d7;--hover:rgb(0 0 0/.07);--pill:#fff;--ink:#1d1d1f;--soft:#5c5c63}
+@media (prefers-color-scheme:dark){:root:not(.glassy){color-scheme:dark;--bg:#2a2a2d;--field:#3c3c40;--line:#111113;--hover:rgb(255 255 255/.1);--pill:#5a5a60;--ink:#f5f5f7;--soft:#b4b4bc}}
+.g{color:var(--ink)}
+:root:not(.glassy) #wall{display:none}
+/* Clear glass: almost no tint, a bright rim where light catches it. Text flips with whatever is behind. */
+.glassy .g{backdrop-filter:var(--lens);position:relative;isolation:isolate;--tint:rgb(var(--shade,8 20 44)/var(--ga,.34));--ink:#fff;--soft:rgb(255 255 255/.86);--hover:rgb(255 255 255/.18);--pill:rgb(255 255 255/.24);
+color:var(--ink);background:linear-gradient(rgb(255 255 255/.12),transparent 55%),linear-gradient(var(--wash,transparent),var(--wash,transparent)),var(--tint);box-shadow:0 8px 26px rgb(0 14 50/.22),inset 0 0 14px rgb(255 255 255/.1)}
+.glassy .g[data-tone=light]{--tint:rgb(255 255 255/var(--ga,.34));--ink:#0b1526;--soft:#2f3c55;--hover:rgb(255 255 255/.45);--pill:rgb(255 255 255/.6)}
+.glassy .g::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+background:linear-gradient(150deg,rgb(255 255 255/.95),rgb(255 255 255/.22) 32%,rgb(255 255 255/.1) 62%,rgb(255 255 255/.75));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+:focus-visible{outline:2px solid var(--on);outline-offset:2px}.glassy :focus-visible{outline-color:#fff;box-shadow:0 0 0 5px var(--on)}
+.g input:not([type=checkbox],[type=range]):focus-visible{outline:0;box-shadow:none}
+#tip{position:fixed;inset:8px;z-index:99;display:grid;place-items:center;border-radius:16px;border:2px dashed #fff;background:rgb(10 60 150/.72);color:#fff;font-size:22px;font-weight:600;pointer-events:none}#tip[hidden]{display:none}
+.dk{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border:1px solid transparent;border-radius:10px;background:none;padding:4px 0 0;text-align:center;font:12px/15px "Segoe UI",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000d,0 0 2px #000a;overflow:hidden}
+.dk img,.dk i{display:block;flex:none;width:var(--s);height:var(--s);margin:0 auto 4px;object-fit:contain}.dk i{font:600 22px/var(--s) system-ui;background:rgb(255 255 255/.25);border-radius:8px}
+.dk span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.glassy .g{--tint:rgb(12 30 64/.88)}.glassy .g[data-tone=light]{--tint:rgb(255 255 255/.9)}}
