@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" class="glass">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Browser for Windows</title>
+<meta name="description" content="A web browser for Windows that can turn to liquid glass. Free to download.">
+<meta property="og:title" content="Liquid Browser"><meta property="og:description" content="Plain when you want it. Liquid glass when you don't."><meta property="og:image" content="https://pixlect-studio.github.io/Liquid-Browser/site/share.jpg">
+<link rel="icon" href="site/icon.png"><link rel="preload" href="site/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:SG;src:url(site/space-grotesk.woff2);font-weight:300 700;font-display:swap}
+@font-face{font-family:In;src:url(site/inter.woff2);font-weight:100 900;font-display:swap}
+:root{--ink:#14161f;--soft:#4d5263;--page:#f4f5f8;--panel:#fff;--line:#d9dce5;--go:#1560e8;--goink:#fff;--rim:0 0 0 1px var(--line);--blur:none}
+.glass{color-scheme:dark;--ink:#fff;--soft:#d3daf2;--page:#0d1036;--panel:rgb(10 14 52/.5);--line:rgb(255 255 255/.28);--go:#fff;--goink:#101a5c;--rim:inset 0 1px 0 rgb(255 255 255/.5),inset 0 0 0 1px rgb(255 255 255/.16),0 18px 50px rgb(3 5 30/.35);--blur:blur(22px) saturate(1.5)}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:90px;background:var(--page)}
+body{color:var(--ink);font:17px/1.6 In,system-ui,sans-serif;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--page)}.glass body::before{background:linear-gradient(rgb(9 11 44/.28),rgb(9 11 44/.5)),url(site/wall.webp) center/cover}
+a{color:inherit;text-underline-offset:3px}h1,h2,h3{font-family:SG,system-ui,sans-serif;letter-spacing:-.035em;line-height:1.05;font-weight:600;text-wrap:balance}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+nav{position:sticky;top:12px;z-index:5;display:flex;align-items:center;gap:26px;height:60px;padding:0 12px 0 14px;margin-top:12px;border-radius:30px;background:var(--panel);box-shadow:var(--rim);backdrop-filter:var(--blur)}
+nav b,.sw{white-space:nowrap}nav b{display:flex;align-items:center;gap:10px;font:600 19px SG;letter-spacing:-.02em;margin-right:auto}nav img{width:34px}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+.sw{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:8px;border-radius:22px}.sw i{width:50px;height:30px;border-radius:15px;background:#a4abbd;position:relative}.sw i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:translate .2s}.sw[aria-checked=true] i{background:#3a7bff}.sw[aria-checked=true] i::after{translate:20px}
+.hero{padding:76px 0 0}.hero h1{font-size:clamp(44px,8.2vw,108px);max-width:11.5em}.hero p{font-size:clamp(18px,2vw,21px);max-width:34em;margin:24px 0 30px;color:var(--soft)}
+.dl{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px}.btn{display:inline-block;background:var(--go);color:var(--goink);font:600 19px SG;letter-spacing:-.01em;text-decoration:none;padding:17px 30px;border-radius:32px}.btn:hover{filter:brightness(1.08)}.glass .btn:hover{filter:none;background:#dfe7ff}.dl small{font-size:15px;color:var(--soft);line-height:1.45}
+.win{position:relative;margin:56px 0 0;border-radius:18px;overflow:hidden;aspect-ratio:1440/860;box-shadow:0 0 0 1px var(--line),0 40px 90px rgb(8 10 50/.35)}.win img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.win .g{opacity:0}.glass .win .g{opacity:1}
+section{padding:112px 0 0}h2{font-size:clamp(34px,5vw,62px);margin-bottom:18px}section>.wrap>p,.txt p{color:var(--soft);max-width:38em}
+video{display:block;width:100%;border-radius:18px;background:#0a0d2a;box-shadow:0 0 0 1px var(--line)}#trailer video{margin-top:30px;aspect-ratio:16/9}
+.live{display:grid;grid-template-columns:1fr 1.9fr;gap:44px;align-items:center}
+.looks{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.looks button{font:500 16px In;color:inherit;border:0;border-radius:20px;padding:10px 20px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}.looks [aria-pressed=true]{background:var(--go);color:var(--goink);box-shadow:none}
+#look{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 0 0 1px var(--line)}
+.box{background:var(--panel);box-shadow:var(--rim);backdrop-filter:var(--blur);border-radius:26px;padding:clamp(26px,4.5vw,54px)}
+ol{padding:0;list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:12px 0 30px}li{counter-increment:n}li h3{font-size:23px;margin:0 0 8px;letter-spacing:-.02em}li h3::before{content:counter(n) ". "}li p,.box p{color:var(--soft)}
+details{border-top:1px solid var(--line);padding:16px 0 0;margin-top:22px}summary{cursor:pointer;font-weight:600}details p{margin-top:10px;max-width:44em}code{font-size:13.5px;overflow-wrap:anywhere}
+.safe h2{max-width:10em}.safe p{max-width:36em;font-size:19px}
+footer{margin:112px auto 26px;padding:26px 30px;border-radius:26px;background:var(--panel);box-shadow:var(--rim);backdrop-filter:var(--blur);font-size:15px;color:var(--soft)}footer div{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px;color:var(--ink)}
+@media (max-width:820px){nav .l{display:none}nav{gap:8px}nav b{font-size:17px}.sw{font-size:15px}.live,ol{grid-template-columns:1fr}.hero{padding-top:48px}section{padding-top:84px}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){animation:wipe .75s cubic-bezier(.6,0,.2,1)}@keyframes wipe{from{clip-path:polygon(0 0,0 0,-16% 100%,-16% 100%)}to{clip-path:polygon(0 0,116% 0,100% 100%,0 100%)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-new(root){animation:none}.sw i::after{transition:none}}
+</style>
+</head>
+<body>
+<nav class="wrap"><b><img src="site/icon.png" alt="">Liquid Browser</b><a class="l" href="#trailer">Trailer</a><a class="l" href="#install">Install</a><a class="l" href="https://github.com/Pixlect-Studio/Glass-da-browser">Code</a><button class="sw" role="switch" aria-checked="true">Glass mode<i></i></button></nav>
+<main>
+<div class="hero wrap"><h1>Plain when you want it. Liquid glass when you don't.</h1>
+<p>Liquid Browser is a free web browser for Windows. Turn on glass mode and your desktop shows through everything, even websites. Try the switch at the top: it works on this page too.</p>
+<div class="dl"><a class="btn" href="https://github.com/Pixlect-Studio/Glass-da-browser/releases/latest/download/Liquid-Browser-Setup.exe">Download for Windows</a><small>Version 4.0.1, 109 MB<br>Windows 10 or 11, 64-bit</small></div>
+<div class="win"><img src="site/plain.webp" alt="Liquid Browser with its plain light look" width="1440" height="860"><img class="g" src="site/glass.webp" alt="Liquid Browser in glass mode, with the wallpaper showing through" width="1440" height="860"></div></div>
+<section id="trailer"><div class="wrap"><h2>Watch the trailer</h2><p>36 seconds, with sound.</p><video controls preload="none" playsinline poster="site/poster.jpg" src="media/trailer.mp4"></video></div></section>
+<section><div class="wrap live"><div class="txt"><h2>Your desktop shows through</h2><p>Move the window and your apps appear behind it, right where they really are. Click one to open it. Don't want them there? Turn them off anytime.</p></div><video id="clip" muted loop playsinline preload="metadata" poster="site/live-apps.jpg" src="site/live-apps.mp4" aria-label="The browser window moving across a desktop while the apps behind it show through"></video></div></section>
+<section><div class="wrap"><h2>Make it yours</h2><p>Change the fonts, clock, colors, glass and icons. Pick a look to see it.</p><div class="looks"><button aria-pressed="false" data-i="c1">Rounded</button><button aria-pressed="true" data-i="c2">Future</button><button aria-pressed="false" data-i="c3">Elegant</button><button aria-pressed="false" data-i="c4">Handwritten</button></div><img id="look" src="site/c2.webp" alt="Liquid Browser with a purple tint and a futuristic clock" width="1440" height="860" loading="lazy"></div></section>
+<section id="install"><div class="wrap box"><h2>Install it</h2>
+<ol><li><h3>Download</h3><p>Click the download button and wait for the file to finish.</p></li><li><h3>Open the file</h3><p>Windows may say it protected your PC, because the app is new and not signed yet. If you got the file from this page, click More info, then Run anyway.</p></li><li><h3>Pick your look</h3><p>Choose plain or liquid glass, then take the short tour or skip it.</p></li></ol>
+<a class="btn" href="https://github.com/Pixlect-Studio/Glass-da-browser/releases/latest/download/Liquid-Browser-Setup.exe">Download for Windows</a>
+<details><summary>Before you switch browsers</summary><p>Signing in with Google may not work. Liquid Browser doesn't save passwords or run Chrome extensions. For banking and other important accounts, use a browser with regular security updates.</p></details>
+<details><summary>Check that your file is the real one</summary><p>The SHA-256 of version 4.0.1 is <code>88f6978f62f863bdda2a858981422aed7ba0b774fe4e5b9c74844613f9a47732</code></p></details></div></section>
+<section class="safe"><div class="wrap"><h2>Your data isn't sent to us. At all.</h2><p>No account, no ads and no tracking from us. Your settings stay on your computer. Websites and search engines you use still have their own rules.</p></div></section>
+</main>
+<footer class="wrap"><div><a href="https://github.com/Pixlect-Studio/Glass-da-browser/blob/main/TERMS.md">Terms</a><a href="https://github.com/Pixlect-Studio/Glass-da-browser/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/Pixlect-Studio/Glass-da-browser/blob/main/CREDITS.md">Credits</a><a href="https://github.com/Pixlect-Studio/Glass-da-browser/blob/main/LICENSE.md">License</a><a href="https://github.com/Pixlect-Studio/Glass-da-browser/issues">Report a problem</a></div>Made by Pixlect Studio. Free to fork and edit, with 75% credit for the base code. Google and Windows are trademarks of their owners, who didn't make or approve this browser.</footer>
+<script>
+const root=document.documentElement,sw=document.querySelector('.sw'),clip=document.getElementById('clip'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const set=g=>{root.classList.toggle('glass',g);sw.setAttribute('aria-checked',g);try{localStorage.look=g?'glass':'plain'}catch{}};
+try{if(localStorage.look==='plain')set(false)}catch{}
+sw.onclick=()=>{const g=!root.classList.contains('glass');document.startViewTransition&&!calm?document.startViewTransition(()=>set(g)):set(g)};
+const look=document.getElementById('look'),alt={c1:'with a rounded font',c2:'with a purple tint and a futuristic clock',c3:'with an elegant gold clock',c4:'with a pink tint and handwritten font'};
+document.querySelectorAll('.looks button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.looks button').forEach(x=>x.setAttribute('aria-pressed',x===b));look.src='site/'+b.dataset.i+'.webp';look.alt='Liquid Browser '+alt[b.dataset.i]});
+if(calm)clip.controls=true;else new IntersectionObserver(([e])=>e.isIntersecting?clip.play().catch(()=>{}):clip.pause(),{threshold:.35}).observe(clip);
+</script>
+</body></html>
