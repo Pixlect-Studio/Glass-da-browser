@@ -4,6 +4,10 @@
 
 A web browser for Windows with a liquid glass look. It starts plain and simple. Turn on **Glass mode** and your desktop shows through the whole browser, websites included.
 
+![Liquid Browser in glass mode](media/glass-mode.jpg)
+
+**[Watch the trailer](media/trailer.mp4)** (36 seconds)
+
 ## Install
 
 1. Open [Releases](../../releases/latest) and download `Liquid-Browser-Setup.exe`.
