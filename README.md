@@ -25,6 +25,10 @@ Get it from the [Liquid Browser website](https://pixlect-studio.github.io/Liquid
 - **Your sites:** add shortcuts with your own names and pictures.
 - **Ad blocker:** free, and checked only on your computer. Some ads, like many on YouTube, can still get through.
 - **Bookmarks, history and downloads:** kept only on your computer. You can import bookmarks from another browser.
+- **Private tabs:** nothing from them is kept after you close them.
+- **Your own background:** add any picture, and it moves with the window like a real wallpaper.
+- **Light or dark:** pick one, or follow your computer.
+- **Pop out videos** and **save a page as a picture**, both in the menu.
 - **Tabs, find in page, zoom and printing.**
 
 It doesn't save passwords or run Chrome extensions, and Google sign-in may not work in it.

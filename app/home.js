@@ -43,7 +43,7 @@ function draw(s) {
   $("ads").checked = s.ads; $("apps").checked = s.apps; if (!(s.glass && s.apps)) { $("desk").hidden = $("live").hidden = true; h.classList.remove("live"); last = ""; }
   $("livesw").checked = s.live; $("lv").hidden = $("note").hidden = !s.apps;
   if (s.glass && s.apps) apps();
-  $("auto").checked = s.auto; $("pick").textContent = s.picture ? "Change picture" : "Choose picture";
+  $("auto").checked = s.auto; $("moves").checked = !s.fixed; $("mv").hidden = s.auto || !s.picture; document.querySelectorAll("#theme input").forEach(i => i.checked = i.value === s.theme); $("pick").textContent = s.picture ? "Change picture" : "Choose picture";
   $("glass").checked = s.glass; if (document.activeElement !== $("clarity")) $("clarity").value = s.clarity;
   $("engine").replaceChildren(...s.engines.map(([k, n]) => new Option(n, k, false, k === s.engine)));
   $("q").placeholder = `Search ${s.engines.find(e => e[0] === s.engine)[1]} or type a website`;
@@ -92,6 +92,8 @@ takePictures(d => $("site").open ? sitePicture(d) : api.set("image", d));
 $("pick").onclick = () => api.set("picture", true); $("auto").onchange = e => api.set("auto", e.target.checked);
 $("ads").onchange = e => api.set("ads", e.target.checked);
 document.querySelectorAll("[data-lib]").forEach(b => b.onclick = () => api.set("library", b.dataset.lib));
+$("moves").onchange = e => api.set("fixed", !e.target.checked);
+document.querySelectorAll("#theme input").forEach(i => i.onchange = () => api.set("theme", i.value));
 $("livesw").onchange = e => api.set("live", e.target.checked);
 $("apps").onchange = e => api.set("apps", e.target.checked);
 api.get().then(draw); api.on(draw);

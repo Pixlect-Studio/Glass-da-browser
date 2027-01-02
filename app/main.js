@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, Menu, ipcMain, dialog, shell, session, protocol, net, clipboard, screen } = require("electron");
+const { app, BrowserWindow, WebContentsView, Menu, ipcMain, dialog, shell, session, protocol, net, clipboard, screen, nativeTheme, nativeImage } = require("electron");
 // Settings stay in the folder used before the browser was renamed, so nothing is lost.
 if (!app.commandLine.hasSwitch("user-data-dir")) {
   const { join } = require("path"), at = n => join(app.getPath("appData"), n), old = ["Glass Browser", "glass-browser"];
@@ -27,7 +27,7 @@ const ENGINES = {
   bing: ["Bing", "https://www.bing.com/search?q="]
 };
 const DEFAULTS = {
-  welcomed: false, ads: true, adsOff: [], adCount: 0,
+  welcomed: false, theme: "auto", fixed: false, ads: true, adsOff: [], adCount: 0,
   look: 0, apps: true, picture: "", auto: null, style: {}, live: true, glass: false, clarity: 55, off: [], engine: "google", open: [], bounds: null,
   favorites: [
     { title: "YouTube", url: "https://www.youtube.com/" }, { title: "Google", url: "https://www.google.com/" },
@@ -74,13 +74,13 @@ function push() {
     if (!win || win.isDestroyed()) return;
     const c = wc(), url = c ? c.getURL() : "";
     win.webContents.send("state", {
-      tabs: tabs.map(t => ({ id: t.id, title: t.title, icon: t.icon, loading: t.loading, audible: t.view.webContents.isCurrentlyAudible(), muted: t.view.webContents.isAudioMuted() })),
+      tabs: tabs.map(t => ({ id: t.id, title: t.title, icon: t.icon, loading: t.loading, audible: t.view.webContents.isCurrentlyAudible(), muted: t.view.webContents.isAudioMuted(), hidden: t.hidden })),
       active: active && active.id,
       url: active && active.failed ? active.failed : url === HOME ? "" : url,
       back: !!c && c.navigationHistory.canGoBack(), forward: !!c && c.navigationHistory.canGoForward(),
       loading: !!active && active.loading, fav: lib.marked(url), ads: cfg.ads && !cfg.adsOff.includes(hostOf(url)), blocked: active?.blocked || 0, web: isWeb(url),
       style: cfg.style, glass: cfg.glass, siteOff: cfg.off.includes(hostOf(url)), under: url !== HOME, engine: (ENGINES[cfg.engine] || ENGINES.google)[0],
-      zoom: c ? Math.round(c.getZoomFactor() * 100) : 100
+      hidden: !!active?.hidden, zoom: c ? Math.round(c.getZoomFactor() * 100) : 100
     });
   }, 16);
 }
@@ -140,13 +140,15 @@ function updateGlass() {
   }
   toLib("look", lookState());
 }
-const homeState = () => ({ welcomed: cfg.welcomed, picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, live: cfg.live, glass: cfg.glass, apps: cfg.apps, ads: cfg.ads, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
+const homeState = () => ({ welcomed: cfg.welcomed, picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, fixed: cfg.fixed, theme: cfg.theme, live: cfg.live, glass: cfg.glass, apps: cfg.apps, ads: cfg.ads, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
 
 // ---------- tabs ----------
-function addTab(url = HOME, { background = false, index } = {}) {
-  const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "page-preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false } });
+// Private tabs share one separate session that lives only in memory. It's emptied when the last one closes.
+const PRIVATE = "private";
+function addTab(url = HOME, { background = false, index, hidden = false } = {}) {
+  const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "page-preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false, ...(hidden ? { partition: PRIVATE } : {}) } });
   view.setBackgroundColor("#00000000");
-  const t = { id: nextId++, view, title: "New tab", icon: "", loading: false, failed: "", clear: true, html: true, blocked: 0 };
+  const t = { id: nextId++, view, title: hidden ? "Private tab" : "New tab", hidden, icon: "", loading: false, failed: "", clear: true, html: true, blocked: 0 };
   tabs.splice(index ?? tabs.length, 0, t);
   wire(t);
   layout();
@@ -170,7 +172,8 @@ function gone(t) {
   const i = tabs.indexOf(t);
   if (i < 0) return;
   tabs.splice(i, 1);
-  if (isWeb(t.last || "")) closed.push(t.last);
+  if (t.hidden) { if (!tabs.some(x => x.hidden)) { const s = session.fromPartition(PRIVATE); s.clearStorageData().catch(() => {}); s.clearCache().catch(() => {}); } }
+  else if (isWeb(t.last || "")) closed.push(t.last);
   if (win.isDestroyed() || quitting) return;
   if (active === t) {
     leaveFull();
@@ -180,26 +183,26 @@ function gone(t) {
   }
   layout(); remember(); push();
 }
-function remember() { cfg.open = tabs.map(t => t.last).filter(u => isWeb(u || "")); save(); }
+function remember() { cfg.open = tabs.filter(t => !t.hidden).map(t => t.last).filter(u => isWeb(u || "")); save(); }
 function step(n) { if (active) select(tabs[(tabs.indexOf(active) + n + tabs.length) % tabs.length].id); }
 function leaveFull() { if (pageFull) { pageFull = false; win.setFullScreen(false); active?.view.webContents.executeJavaScript("document.fullscreenElement&&document.exitFullscreen();0").catch(() => {}); } }
 
 function wire(t) {
   const c = t.view.webContents;
   guard(c);
-  c.on("page-title-updated", (_, title) => { t.title = title; lib.named(c.getURL(), title); push(); });
+  c.on("page-title-updated", (_, title) => { t.title = t.hidden && c.getURL() === HOME ? "Private tab" : title; if (!t.hidden) lib.named(c.getURL(), title); push(); });
   c.on("page-favicon-updated", (_, l) => { t.icon = l.find(u => /^(https?|data):/.test(u)) || ""; push(); });
   c.on("did-start-loading", () => { t.loading = true; push(); });
   c.on("did-stop-loading", () => { t.loading = false; push(); });
   c.on("did-start-navigation", d => { if (d.isMainFrame && !d.isSameDocument) { t.icon = ""; t.blocked = 0; if (!d.url.startsWith("glass://error")) t.failed = ""; } });
-  const moved = () => { const u = c.getURL(); if (u === HOME) t.title = "New tab"; if (!u.startsWith("glass://error")) t.last = u; remember(); push(); };
+  const moved = () => { const u = c.getURL(); if (u === HOME) t.title = t.hidden ? "Private tab" : "New tab"; if (!u.startsWith("glass://error")) t.last = u; remember(); push(); };
   c.on("did-navigate", () => {
     // Drop the failed entry so Back skips past the error page.
     const h = c.navigationHistory, i = h.getActiveIndex();
     if (c.getURL().startsWith("glass://error") && i > 0 && h.getEntryAtIndex(i - 1)?.url === t.failed) h.removeEntryAtIndex(i - 1);
-    moved(); lib.visit(c.getURL(), c.getTitle());
+    moved(); if (!t.hidden) lib.visit(c.getURL(), c.getTitle());
   });
-  c.on("did-navigate-in-page", (_, u, main) => { if (main) { moved(); lib.visit(u, c.getTitle()); } });
+  c.on("did-navigate-in-page", (_, u, main) => { if (main) { moved(); if (!t.hidden) lib.visit(u, c.getTitle()); } });
   c.on("dom-ready", () => { t.fontKey = null; injectGlass(t); siteFont(t); adblock.tidy(c, code => c.executeJavaScriptInIsolatedWorld(WORLD + 1, [{ code }])); });
   c.on("did-fail-load", (_, code, desc, url, main) => {
     if (!main || code === -3 || url.startsWith("glass:")) return;
@@ -237,7 +240,7 @@ function guard(c) {
     if (d.disposition === "new-window" || !isWeb(d.url))
       return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, icon: path.join(__dirname, "icon.png"), webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, preload: undefined } } };
     const at = active ? tabs.indexOf(active) + 1 : undefined;
-    addTab(d.url, { background: d.disposition === "background-tab", index: at });
+    addTab(d.url, { background: d.disposition === "background-tab", index: at, hidden: isPrivate(c) });
     return { action: "deny" };
   });
   c.on("did-create-window", w => {
@@ -265,14 +268,14 @@ async function askExternal(url) {
 
 function contextMenu(c, p) {
   const m = [], sep = () => m.length && m.push({ type: "separator" });
-  if (isWeb(p.linkURL)) m.push({ label: "Open link in new tab", click: () => addTab(p.linkURL, { background: true, index: tabs.indexOf(active) + 1 }) }, { label: "Copy link", click: () => clipboard.writeText(p.linkURL) });
+  if (isWeb(p.linkURL)) m.push({ label: "Open link in new tab", click: () => addTab(p.linkURL, { background: true, index: tabs.indexOf(active) + 1, hidden: isPrivate(c) }) }, { label: "Open link in private tab", click: () => addTab(p.linkURL, { hidden: true }) }, { label: "Copy link", click: () => clipboard.writeText(p.linkURL) });
   if (p.mediaType === "image") { sep(); m.push({ label: "Copy image", click: () => c.copyImageAt(p.x, p.y) }, { label: "Save image as…", click: () => c.downloadURL(p.srcURL) }); }
   if (p.isEditable) {
     for (const s of p.dictionarySuggestions.slice(0, 4)) m.push({ label: s, click: () => c.replaceMisspelling(s) });
     sep(); m.push({ role: "cut", enabled: p.editFlags.canCut }, { role: "copy", enabled: p.editFlags.canCopy }, { role: "paste", enabled: p.editFlags.canPaste }, { role: "selectAll" });
   } else if (p.selectionText.trim()) {
     const s = p.selectionText.trim().replace(/\s+/g, " ");
-    sep(); m.push({ role: "copy" }, { label: `Search for “${s.slice(0, 28)}${s.length > 28 ? "…" : ""}”`, click: () => addTab((ENGINES[cfg.engine] || ENGINES.google)[1] + encodeURIComponent(s.slice(0, 500))) });
+    sep(); m.push({ role: "copy" }, { label: `Search for “${s.slice(0, 28)}${s.length > 28 ? "…" : ""}”`, click: () => addTab((ENGINES[cfg.engine] || ENGINES.google)[1] + encodeURIComponent(s.slice(0, 500)), { hidden: isPrivate(c) }) });
   }
   if (!m.length) m.push({ label: "Back", enabled: c.navigationHistory.canGoBack(), click: () => c.navigationHistory.goBack() }, { label: "Forward", enabled: c.navigationHistory.canGoForward(), click: () => c.navigationHistory.goForward() }, { label: "Reload", click: () => c.reload() });
   sep(); m.push({ label: "Inspect", click: () => c.inspectElement(p.x, p.y) });
@@ -287,6 +290,26 @@ function reload(hard) {
 }
 const focusUrl = () => { win.webContents.focus(); win.webContents.send("focus-url"); };
 const newTab = () => { addTab(); focusUrl(); };
+const isPrivate = c => c.session === session.fromPartition(PRIVATE);
+const newPrivate = () => { addTab(HOME, { hidden: true }); focusUrl(); };
+const toast = d => win && !win.isDestroyed() && win.webContents.send("toast", d);
+// Floats the biggest video on the page above your other windows.
+async function popOut() {
+  const c = wc(); if (!c) return;
+  const say = await c.executeJavaScript(`(async()=>{if(document.pictureInPictureElement){await document.exitPictureInPicture();return""}const v=[...document.querySelectorAll("video")].filter(v=>v.readyState&&v.videoWidth).sort((a,b)=>b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)[0];if(!v)return"none";v.disablePictureInPicture=false;try{await v.requestPictureInPicture();return""}catch{return"no"}})()`, true).catch(() => "no");
+  if (say) toast({ text: say === "none" ? "There's no video on this page" : "This video can't be popped out" });
+}
+// Saves what you can see of the page to your Pictures folder.
+async function snapshot() {
+  const c = wc(); if (!c) return;
+  try {
+    const im = await c.capturePage(), { width, height } = im.getSize(), b = im.toBitmap();
+    for (let i = 0; i < b.length; i += 4) { const a = 255 - b[i + 3]; if (a) { b[i] = Math.min(255, b[i] + a); b[i + 1] = Math.min(255, b[i + 1] + a); b[i + 2] = Math.min(255, b[i + 2] + a); b[i + 3] = 255; } } // see-through pages get a white back
+    const d = new Date(), n = x => String(x).padStart(2, "0"), dir = app.getPath("pictures"), name = `Page ${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())} ${n(d.getHours())}.${n(d.getMinutes())}.${n(d.getSeconds())}.png`, to = path.join(dir, name);
+    await fs.promises.mkdir(dir, { recursive: true }); await fs.promises.writeFile(to, nativeImage.createFromBitmap(b, { width, height }).toPNG());
+    const id = ++dl; downloads.set(id, to); toast({ id, text: "Saved a picture of this page", show: true });
+  } catch { toast({ text: "Couldn't save a picture of this page" }); }
+}
 function toggleFav() {
   const u = wc()?.getURL(); if (!isWeb(u || "")) return;
   lib.mark(u, active.title);
@@ -297,6 +320,7 @@ const LIB = "glass://library/";
 const toLib = (ch, d) => { for (const t of tabs) if (t.view.webContents.getURL().startsWith(LIB)) t.view.webContents.send(ch, d); };
 const lookState = () => ({ glass: cfg.glass, style: cfg.style });
 function openLib(k) {
+  if (active?.hidden) return void addTab(LIB + "#" + k);
   const t = tabs.find(t => t.view.webContents.getURL().startsWith(LIB));
   if (t) { select(t.id); t.view.webContents.loadURL(LIB + "#" + k).catch(() => {}); } else if (active && active.view.webContents.getURL() === HOME) wc().loadURL(LIB + "#" + k).catch(() => {}); else addTab(LIB + "#" + k);
 }
@@ -340,10 +364,12 @@ function toggleSite() {
   cfg.off = cfg.off.includes(h) ? cfg.off.filter(x => x !== h) : [...cfg.off, h];
   updateGlass();
 }
+const setTheme = v => { cfg.theme = v; nativeTheme.themeSource = v === "auto" ? "system" : v; };
 const toggleGlass = () => { cfg.glass = !cfg.glass; updateGlass(); };
 async function clearData() {
   const r = await dialog.showMessageBox(win, { type: "warning", message: "Clear browsing data?", detail: "This signs you out of every site and removes your history, cookies, saved site data and cached files. Bookmarks and your home page sites stay. It can't be undone.", buttons: ["Clear", "Cancel"], defaultId: 1, cancelId: 1 });
   if (r.response) return;
+  await session.fromPartition(PRIVATE).clearStorageData();
   await session.defaultSession.clearStorageData(); await session.defaultSession.clearCache();
   granted.clear(); closed = []; lib.clear("history");
   win.webContents.send("toast", { text: "Browsing data cleared" });
@@ -401,6 +427,8 @@ ipcMain.on("home-set", (e, k, v) => {
   else if (k === "image") return void pictureFrom(v);
   else if (k === "picture") return void choosePicture();
   else if (k === "auto") return void setAuto(v);
+  else if (k === "fixed") cfg.fixed = !!v;
+  else if (k === "theme" && ["auto", "light", "dark"].includes(v)) setTheme(v);
   else if (k === "clarity") cfg.clarity = Math.max(0, Math.min(100, +v || 0));
   else if (k === "engine" && Object.hasOwn(ENGINES, v)) cfg.engine = v;
   else if (k === "unfav") cfg.favorites = cfg.favorites.filter(f => f.url !== v);
@@ -412,6 +440,7 @@ function menuTemplate() {
   const u = wc()?.getURL() || "", web = isWeb(u);
   return Menu.buildFromTemplate([
     { label: "New tab", accelerator: "CmdOrCtrl+T", click: newTab },
+    { label: "New private tab", accelerator: "CmdOrCtrl+Shift+N", click: newPrivate },
     { label: "Reopen closed tab", accelerator: "CmdOrCtrl+Shift+T", enabled: !!closed.length, click: () => closed.length && addTab(closed.pop()) },
     { type: "separator" },
     { label: "Glass mode", type: "checkbox", checked: cfg.glass, accelerator: "Alt+Shift+G", click: toggleGlass },
@@ -427,6 +456,8 @@ function menuTemplate() {
     { type: "separator" },
     { label: "Find in page", accelerator: "CmdOrCtrl+F", click: () => { win.webContents.focus(); win.webContents.send("find-open"); } },
     { label: "Zoom in", accelerator: "CmdOrCtrl+=", click: () => zoom(1) }, { label: "Zoom out", accelerator: "CmdOrCtrl+-", click: () => zoom(-1) }, { label: "Actual size", accelerator: "CmdOrCtrl+0", click: () => zoom(0) },
+    { label: "Pop out video", enabled: web, click: popOut },
+    { label: "Save page as picture", enabled: web, click: snapshot },
     { label: "Print…", accelerator: "CmdOrCtrl+P", enabled: web, click: () => wc()?.print() },
     { type: "separator" },
     { label: "Clear browsing data…", click: clearData },
@@ -440,7 +471,7 @@ function menuTemplate() {
 function hotkeys() {
   const k = (accelerator, click) => ({ label: accelerator, accelerator, click });
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: "Browser", submenu: [
-    k("CmdOrCtrl+T", newTab), k("CmdOrCtrl+W", () => active && closeTab(active.id)), k("CmdOrCtrl+Shift+T", () => closed.length && addTab(closed.pop())),
+    k("CmdOrCtrl+T", newTab), k("CmdOrCtrl+Shift+N", newPrivate), k("CmdOrCtrl+W", () => active && closeTab(active.id)), k("CmdOrCtrl+Shift+T", () => closed.length && addTab(closed.pop())),
     k("CmdOrCtrl+L", focusUrl), k("Alt+D", focusUrl), k("CmdOrCtrl+R", () => reload()), k("F5", () => reload()), k("CmdOrCtrl+Shift+R", () => reload(true)),
     k("Alt+Left", CMD.back), k("Alt+Right", CMD.forward), k("CmdOrCtrl+D", toggleFav), k("CmdOrCtrl+Shift+O", () => openLib("bookmarks")), k("CmdOrCtrl+H", () => openLib("history")), k("CmdOrCtrl+J", () => openLib("downloads")), k("CmdOrCtrl+F", () => { win.webContents.focus(); win.webContents.send("find-open"); }),
     k("CmdOrCtrl+=", () => zoom(1)), k("CmdOrCtrl+Plus", () => zoom(1)), k("CmdOrCtrl+-", () => zoom(-1)), k("CmdOrCtrl+0", () => zoom(0)),
@@ -474,7 +505,7 @@ let dl = 0;
 function handleDownloads(s) {
   s.on("will-download", (_, item) => {
     const id = ++dl;
-    lib.download(item);
+    if (s !== session.fromPartition(PRIVATE)) lib.download(item);
     item.on("updated", () => { const n = item.getTotalBytes(); if (item.getSavePath()) win.webContents.send("toast", { id, text: `Downloading ${item.getFilename()}${n ? ` · ${Math.round(item.getReceivedBytes() / n * 100)}%` : ""}`, stay: true }); });
     item.once("done", (_, state) => {
       if (win.isDestroyed()) return;
@@ -556,8 +587,8 @@ function place() {
   if (wall.display?.id !== d.id) setTimeout(showApps);
   wall.use(d);
   const at = { sx: b.x - d.bounds.x, sy: b.y - d.bounds.y };
-  // Your own picture fills the window; the desktop wallpaper stays lined up with the desktop.
-  if (pictureFile()) { const k = Math.max(b.width / d.bounds.width, b.height / d.bounds.height); return { x: (d.bounds.width * k - b.width) / 2, y: (d.bounds.height * k - b.height) / 2, k, ...at }; }
+  // Everything lines up with the screen, so the background moves as the window moves. Your own picture can also stay still and fill the window.
+  if (cfg.fixed && pictureFile()) { const k = Math.max(b.width / d.bounds.width, b.height / d.bounds.height); return { x: (d.bounds.width * k - b.width) / 2, y: (d.bounds.height * k - b.height) / 2, k, ...at }; }
   return { x: at.sx, y: at.sy, k: 1, ...at };
 }
 const homePos = () => { const p = place(); return pageFull ? p : { k: p.k, sx: p.sx + pad(), sy: p.sy + topOf(), x: p.x + pad(), y: p.y + topOf() }; };
@@ -579,6 +610,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.loadFile(path.join(__dirname, "ui.html"), { query: { os: process.platform } });
   win.once("ready-to-show", () => win.show());
+  setTimeout(() => { if (!win.isDestroyed() && !win.isVisible() && !win.isMinimized()) win.show(); }, 5000); // in case that signal never comes
   win.on("resize", () => { layout(); moved(); });
   win.on("move", moved);
   win.on("restore", moved);
@@ -601,17 +633,19 @@ app.on("window-all-closed", () => app.quit());
 app.whenReady().then(() => {
   const pages = { home: "home.html", error: "error.html", about: "about.html", library: "library.html" };
   const assets = { "/tokens.css": "tokens.css", "/home.js": "home.js", "/lens.js": "lens.js", "/icon.png": "icon.png", "/tour.js": "tour.js", "/icon.js": "icon.js", "/style.js": "style.js", "/fonts.css": "fonts.css", "/drop.js": "drop.js", "/error.js": "error.js", "/library-page.js": "library-page.js" };
-  protocol.handle("glass", r => {
+  const secret = session.fromPartition(PRIVATE);
+  nativeTheme.themeSource = cfg.theme === "light" || cfg.theme === "dark" ? cfg.theme : "system";
+  const serve = r => {
     // Our own pages only. Websites can't look inside the browser.
     if (/^https?:/i.test(r.headers.get("origin") || r.referrer || r.headers.get("referer") || "")) return new Response("", { status: 403 });
     const u = new URL(r.url), f = u.pathname === "/" ? pages[u.hostname] : assets[u.pathname] || (/^\/fonts\/[\w-]+\.woff2$/.test(u.pathname) && u.pathname.slice(1));
     return f ? net.fetch(pathToFileURL(path.join(__dirname, f)).toString()) : new Response("Not found", { status: 404 });
-  });
-  permissions(session.defaultSession);
-  handleDownloads(session.defaultSession);
+  };
+  for (const s of [session.defaultSession, secret]) { s.protocol.handle("glass", serve); permissions(s); handleDownloads(s); }
   lib.start(k => { toLib("changed", k); push(); });
   const byId = id => tabs.find(t => !t.view.webContents.isDestroyed() && t.view.webContents.id === id);
   adblock.start({
+    sessions: [session.defaultSession, secret],
     on: () => cfg.ads, off: h => cfg.adsOff.includes(h),
     tab: id => {
       const t = byId(id), c = t ? t.view.webContents : require("electron").webContents.fromId(id);

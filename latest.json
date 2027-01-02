@@ -1,6 +1,6 @@
 {
-  "version": "4.1.0",
-  "sha256": "67368e7386357f8792306828e1cad60bec0550942f85786d99d85411f3a1089b",
-  "linux": "4.1.0",
-  "linuxSha256": "132bb028055eb32825cc9dc93019b795b43e592c8aa56febf36ed71b1e602669"
+  "version": "4.2.0",
+  "sha256": "2f76cd89f8f321261cc2dee4eb7e675b50203a154f6308b79799a4f110e3d13b",
+  "linux": "4.2.0",
+  "linuxSha256": "e2622d9cabc50a63b9292e1e0b7b3bae0eb25cb9861e4dffa9745187e599b3a8"
 }

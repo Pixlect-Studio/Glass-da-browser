@@ -37,7 +37,7 @@ on("state", s => {
     e.classList.toggle("on", t.id === s.active);
     e.setAttribute("aria-selected", t.id === s.active);
     e.title = t.title;
-    e.querySelector("span").textContent = (t.muted ? "🔇 " : t.audible ? "🔊 " : "") + t.title;
+    e.classList.toggle("priv", !!t.hidden); e.querySelector("span").textContent = (t.muted ? "🔇 " : t.audible ? "🔊 " : "") + t.title;
     const want = t.loading ? "spin" : t.icon || "dot";
     if (e.dataset.ico !== want) {
       e.dataset.ico = want;
@@ -48,7 +48,7 @@ on("state", s => {
     }
   });
   if (switched || (moved && document.activeElement !== url) || (moved && !typed)) { typed = false; show(); }
-  url.placeholder = `Search ${s.engine} or type a website`;
+  document.body.classList.toggle("priv", !!s.hidden); url.placeholder = s.hidden ? "Private tab: nothing here is saved" : `Search ${s.engine} or type a website`;
   $("#back").disabled = !s.back; $("#forward").disabled = !s.forward;
   $("#reload").hidden = s.loading; $("#stop").hidden = !s.loading;
   $("#fav").hidden = !s.web; $("#fav").classList.toggle("on", s.fav); $("#fav").title = $("#fav").ariaLabel = s.fav ? "Remove bookmark (Ctrl+D)" : "Bookmark this page (Ctrl+D)";

@@ -1,5 +1,5 @@
 // The free ad blocker. Everything is decided on this computer; no address is ever sent to a checking service.
-const { app, net, session } = require("electron");
+const { app, net } = require("electron");
 const fs = require("fs"), path = require("path"), { FiltersEngine, Request } = require("./adblock-engine");
 const LISTS = ["https://easylist.to/easylist/easylist.txt", "https://easylist.to/easylist/easyprivacy.txt"];
 const DAY = 864e5, saved = () => path.join(app.getPath("userData"), "filters.bin");
@@ -63,8 +63,8 @@ async function update(force) {
 }
 function start(hooks) {
   h = hooks; load();
-  session.defaultSession.webRequest.onBeforeRequest(check);
-  session.defaultSession.webRequest.onResponseStarted(d => { if (d.resourceType === "mainFrame" && d.webContentsId !== undefined) arriving.set(d.webContentsId, d.url); });
+  for (const s of h.sessions) s.webRequest.onBeforeRequest(check);
+  for (const s of h.sessions) s.webRequest.onResponseStarted(d => { if (d.resourceType === "mainFrame" && d.webContentsId !== undefined) arriving.set(d.webContentsId, d.url); });
   setTimeout(update, 20000); setInterval(update, DAY / 4);
 }
 module.exports = { settled: id => arriving.delete(id), start, tidy, update, updated: () => when };

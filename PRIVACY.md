@@ -6,7 +6,7 @@ Your data isn't sent to us at all. We don't collect, see, store or sell anything
 
 ## Kept on your computer
 
-Your sites, bookmarks, history, download list, settings, background picture, open tabs, cookies and saved website data stay on your computer. Clear browsing data in the menu removes your history and website data. You can also turn off Save history on the History page.
+Your sites, bookmarks, history, download list, settings, background picture, open tabs, cookies and saved website data stay on your computer. Clear browsing data in the menu removes your history and website data. You can also turn off Save history on the History page. Private tabs save no history, and their cookies and website data are erased when the last private tab closes. Websites can still see your visit.
 
 ## Your desktop
 
