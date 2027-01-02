@@ -1,14 +1,18 @@
 {
   "name": "liquid-browser",
   "productName": "Liquid Browser",
-  "version": "4.0.2",
+  "version": "4.1.0",
   "description": "A desktop web browser with a liquid glass look",
-  "author": "Pixlect Studio",
+  "author": {
+    "name": "Pixlect Studio",
+    "email": "pixlect-studio@users.noreply.github.com"
+  },
   "license": "SEE LICENSE IN LICENSE.md",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=4.0.2 build/installer.nsi"
+    "dist": "electron-builder --win dir --x64 && makensis -DVERSION=4.1.0 build/installer.nsi",
+    "dist:linux": "electron-builder --linux deb --x64 --publish never"
   },
   "build": {
     "appId": "com.glassbrowser.app",
@@ -24,17 +28,37 @@
     },
     "win": {
       "icon": "build/icon.ico",
-      "executableName": "LiquidBrowser"
+      "executableName": "LiquidBrowser",
+      "extraResources": [
+        {
+          "from": "native/desktop-icons.exe",
+          "to": "glass-desktop-icons.exe"
+        }
+      ]
     },
-    "extraResources": [
-      {
-        "from": "native/desktop-icons.exe",
-        "to": "glass-desktop-icons.exe"
-      }
-    ]
+    "linux": {
+      "target": "deb",
+      "icon": "build/icons",
+      "executableName": "liquid-browser",
+      "category": "Network;WebBrowser;",
+      "synopsis": "A web browser with a liquid glass look",
+      "mimeTypes": [
+        "x-scheme-handler/http",
+        "x-scheme-handler/https"
+      ]
+    },
+    "deb": {
+      "artifactName": "Liquid-Browser-Linux-${arch}.deb",
+      "compression": "xz"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://pixlect-studio.github.io/Liquid-Browser/"
+    }
   },
   "devDependencies": {
     "electron": "45.8.3",
     "electron-builder": "26.18.0"
-  }
+  },
+  "homepage": "https://pixlect-studio.github.io/Liquid-Browser/"
 }

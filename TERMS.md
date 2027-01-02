@@ -1,6 +1,6 @@
 # Terms of use
 
-Liquid Browser by Pixlect Studio. Last updated January 1, 2027.
+Liquid Browser by Pixlect Studio. Last updated January 2, 2027.
 
 These terms cover Liquid Browser, made by Pixlect Studio. By using it, you agree to them. If you don't agree, please don't use it.
 

@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Library</title><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'self' 'unsafe-inline';script-src 'self';font-src 'self';img-src 'self' data:">
+<link rel="stylesheet" href="/tokens.css"><style>
+html{--card:#fff;--in:#e9eaef;--ink:#14161f;--soft:#585d6c;--line:#e3e5ea;--bad:#c0182d}
+@media (prefers-color-scheme:dark){html,:root:not(.glassy){--card:#2c2d32;--in:#3a3b42;--ink:#f4f5f9;--soft:#b6bac6;--line:#43454c;--bad:#ff8a98;color-scheme:dark}}
+body{min-height:100vh;padding:28px 24px 60px;font-size:15px}:root:not(.glassy) body{background:var(--bg)}
+main{width:min(860px,100%);margin:auto;display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:start}
+nav,.box{background:var(--card);border-radius:18px;color:var(--ink)}.glassy :is(nav,.box){box-shadow:0 14px 44px rgb(0 12 50/.28)}
+nav{position:sticky;top:28px;padding:8px;display:grid;gap:2px}nav button{display:flex;align-items:center;gap:11px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:12px;font-weight:500;cursor:pointer}nav button:hover{background:var(--in)}nav button[aria-current=page]{background:var(--on);color:var(--on-ink,#fff)}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.box{padding:24px 26px;min-height:360px}h1{font-size:26px;line-height:1.2;margin:0 0 16px;letter-spacing:-.02em}h2{font-size:14px;margin:22px 0 4px;color:var(--soft);font-weight:600}
+.top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.top input{flex:1;min-width:160px;height:38px;border:0;border-radius:12px;background:var(--in);padding:0 14px;outline-offset:0}.top input::placeholder{color:var(--soft);opacity:1}
+.btn{border:0;border-radius:12px;height:38px;padding:0 15px;background:var(--in);font-weight:500;cursor:pointer;white-space:nowrap}.btn.go{background:var(--on);color:var(--on-ink,#fff)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 8px;margin:0 -8px;border-radius:12px;min-width:0}.row:hover{background:var(--in)}
+.row time{flex:none;width:68px;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}.row .t{flex:1;min-width:0;color:inherit;text-decoration:none;border:0;background:none;padding:0;text-align:left;cursor:pointer}
+.t b,.t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t b{font-weight:500}.t small{color:var(--soft);font-size:13px}
+.row .i{flex:none;width:34px;height:34px;border:0;border-radius:10px;background:none;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--soft)}.row .i:hover{background:var(--card);color:var(--ink)}.row .i svg{width:17px;height:17px}
+progress{display:block;width:100%;height:5px;margin-top:6px;border:0;border-radius:3px;overflow:hidden;background:var(--line)}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--on)}
+.none{color:var(--soft);padding:36px 0;text-align:center}.set{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid var(--line)}.set p,.hint{margin:2px 0 0;color:var(--soft);font-size:13.5px;max-width:38em}.set b{font-weight:600}
+.sw{appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:rgb(120 140 170/.55);position:relative;transition:background .2s;cursor:pointer}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s}.sw:checked{background:var(--on)}.sw:checked::after{transform:translateX(18px)}
+#say{min-height:20px;color:var(--soft);font-size:13.5px}#say.bad{color:var(--bad)}.row input.name{flex:1;height:36px;border:0;border-radius:10px;padding:0 12px;background:var(--card);box-shadow:inset 0 0 0 2px var(--on);outline:0}
+@media (max-width:720px){main{grid-template-columns:1fr}nav{position:static;display:flex;flex-wrap:wrap}}
+</style></head><body><main><nav aria-label="Library"></nav><div class="box"><h1></h1><div id="in"></div><div id="say" role="status"></div></div></main><script src="/style.js"></script><script src="/library-page.js"></script></body></html>

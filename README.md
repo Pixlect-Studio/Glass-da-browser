@@ -2,7 +2,7 @@
 
 # Liquid Browser
 
-A web browser for Windows with a liquid glass look. It starts plain and simple. Turn on **Glass mode** and your desktop shows through the whole browser, websites included.
+A web browser for Windows and Linux with a liquid glass look. It starts plain and simple. Turn on **Glass mode** and your desktop shows through the whole browser, websites included.
 
 ![Liquid Browser in glass mode](media/glass-mode.jpg)
 
@@ -10,10 +10,12 @@ A web browser for Windows with a liquid glass look. It starts plain and simple. 
 
 ## Install
 
-1. Open the [Liquid Browser website](https://pixlect-studio.github.io/Liquid-Browser/) and click **Download for Windows**.
-2. Run it. No admin password is needed.
+Get it from the [Liquid Browser website](https://pixlect-studio.github.io/Liquid-Browser/).
 
-Works on 64-bit Windows 10 and 11. The installer isn't signed yet, so Windows may warn that the publisher is unknown.
+- **Windows 10 and 11 (64-bit):** open the file. No admin password is needed.
+- **Ubuntu, Linux Mint, Debian and Pop!_OS (64-bit):** open the .deb file, or run `sudo apt install ./Liquid-Browser-Linux-amd64.deb`.
+
+ The installer isn't signed yet, so Windows may warn that the publisher is unknown.
 
 ## What it does
 
@@ -21,7 +23,9 @@ Works on 64-bit Windows 10 and 11. The installer isn't signed yet, so Windows ma
 - **Live apps:** your desktop apps show through the glass where they really are.
 - **Customize:** fonts, clock, colors, glass and icons.
 - **Your sites:** add shortcuts with your own names and pictures.
-- **Tabs, downloads, find in page, zoom and printing.**
+- **Ad blocker:** free, and checked only on your computer. Some ads, like many on YouTube, can still get through.
+- **Bookmarks, history and downloads:** kept only on your computer. You can import bookmarks from another browser.
+- **Tabs, find in page, zoom and printing.**
 
 It doesn't save passwords or run Chrome extensions, and Google sign-in may not work in it.
 
@@ -32,7 +36,8 @@ You need Node.js and [NSIS](https://nsis.sourceforge.io).
 ```
 npm install
 npm start        # try it
-npm run dist     # make the installer in dist/
+npm run dist     # make the Windows installer in dist/
+npm run dist:linux   # make the Linux installer in dist/
 ```
 
 `native/desktop-icons.exe` is built from `native/desktop-icons.cpp` with MinGW-w64.

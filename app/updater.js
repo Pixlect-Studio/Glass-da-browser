@@ -3,7 +3,7 @@ const { app, net } = require("electron");
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), { spawn } = require("child_process");
 const NAME = "Liquid-Browser-Setup.exe";
 const SITE = "https://pixlect-studio.github.io/Liquid-Browser/";
-let toast, ready = "", busy = false;
+let toast, page, ready = "", busy = false;
 const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 const offer = v => toast({ text: `Version ${v} is ready`, update: true, stay: true });
 async function check(loud) {
@@ -13,8 +13,10 @@ async function check(loud) {
     if (ready) return offer(ready.v);
     const r = await net.fetch(SITE + "latest.json?" + Date.now(), { credentials: "omit", cache: "no-store" });
     if (!r.ok) throw 0;
-    const rel = await r.json(), v = (/^(\d+\.\d+\.\d+)$/.exec(rel.version || "") || [])[1];
+    const rel = await r.json(), v = (/^(\d+\.\d+\.\d+)$/.exec((process.platform === "linux" ? rel.linux : rel.version) || "") || [])[1];
     if (!v || !newer(v, app.getVersion())) { if (loud) toast({ text: "You have the newest version" }); return; }
+    // Linux asks for a password to install apps, so the button opens the download page instead.
+    if (process.platform === "linux") { ready = { v, page: true }; return offer(v); }
     const sum = (/^[\da-f]{64}$/i.exec(rel.sha256 || "") || [])[0];
     if (!sum) throw 0;
     if (process.platform !== "win32") return;
@@ -32,13 +34,14 @@ async function check(loud) {
 }
 function install() {
   if (!ready) return;
+  if (ready.page) return page(SITE);
   // Runs quietly: replaces the old version, then opens the new one.
   const p = spawn(ready.file, ["/S"], { detached: true, stdio: "ignore" });
   p.on("error", () => toast({ text: "Couldn't start the update" }));
   p.on("spawn", () => { p.unref(); app.quit(); });
 }
 function start(o) {
-  ({ toast } = o);
+  ({ toast, page } = o);
   if (!app.isPackaged) return;
   setTimeout(check, 8000);
   setInterval(check, 4 * 3600e3);

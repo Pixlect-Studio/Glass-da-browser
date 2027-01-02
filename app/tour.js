@@ -4,7 +4,7 @@
   let now = null, step = -1, back = null;
   const pick = (items, current, on) => items.map(([v, t]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", v === current); b.onclick = () => { for (const x of b.parentNode.children) x.setAttribute("aria-pressed", x === b); on(v); }; return b; });
   const legal = (before, parts, after) => { const out = [before]; parts.forEach(([k, t], i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => api.set("about", k); out.push(b, i < parts.length - 1 ? " and " : after); }); return out; };
-  const keys = () => { const d = document.createElement("dl"); for (const [k, t] of [["Ctrl + T", "New tab"], ["Alt + Shift + G", "Glass mode on or off"], ["Ctrl + F", "Find in page"], ["Ctrl + D", "Add this site to your home page"]]) { const a = document.createElement("dt"), b = document.createElement("kbd"), c = document.createElement("dd"); b.textContent = k; a.append(b); c.textContent = t; d.append(a, c); } return [d]; };
+  const keys = () => { const d = document.createElement("dl"); for (const [k, t] of [["Ctrl + T", "New tab"], ["Alt + Shift + G", "Glass mode on or off"], ["Ctrl + F", "Find in page"], ["Ctrl + D", "Bookmark this page"], ["Ctrl + H", "See your history"]]) { const a = document.createElement("dt"), b = document.createElement("kbd"), c = document.createElement("dd"); b.textContent = k; a.append(b); c.textContent = t; d.append(a, c); } return [d]; };
   const STEPS = [
     { icon: 1, title: "Welcome to Liquid Browser", text: "A simple browser that can turn into liquid glass. How do you want it to look? You can change this anytime.",
       extra: () => pick([[false, "Plain"], [true, "Liquid glass"]], now.glass, v => api.set("glass", v)),
@@ -13,7 +13,7 @@
       extra: () => pick(now.engines, now.engine, v => api.set("engine", v)),
       legal: () => ["These search engines belong to their own companies and have their own privacy policies."] },
     { at: "#favs", title: "Add your own sites", text: "Click Add site to put any website here. Right-click one to change its name or picture." },
-    { at: "#set", title: "Glass mode and Customize", text: "Glass mode shows your desktop through the browser. Customize changes the fonts, clock, colors and background. Don't want your apps to show? Turn off Desktop apps there." },
+    { at: "#set", title: "Glass mode and Customize", text: "Glass mode shows your desktop through the browser. Customize changes the fonts, clock, colors and background, and has the free ad blocker. Don't want your apps to show? Turn off Desktop apps there." },
     { icon: 1, title: "You're ready", text: "A few handy shortcuts:", extra: keys, next: "Start browsing", legal: () => ["Want to see this again? Open the menu (three dots) and choose Show the tour."] }
   ];
   function put() {

@@ -4,12 +4,17 @@ if (!app.commandLine.hasSwitch("user-data-dir")) {
   const { join } = require("path"), at = n => join(app.getPath("appData"), n), old = ["Glass Browser", "glass-browser"];
   app.setPath("userData", at(old.find(n => require("fs").existsSync(join(at(n), "glass-settings.json"))) || old[0]));
 }
-const { Wallpaper } = require("./wallpaper"), updater = require("./updater"), desktop = require("./desktop"), logos = require("./logos"), Style = require("./style");
+const { Wallpaper } = require("./wallpaper"), updater = require("./updater"), desktop = require("./desktop"), lib = require("./library"), adblock = require("./adblock"), logos = require("./logos"), Style = require("./style");
 const path = require("path"), fs = require("fs"), { pathToFileURL } = require("url");
 
 protocol.registerSchemesAsPrivileged([{ scheme: "glass", privileges: { standard: true, secure: true } }]);
 // Sites reject unknown browser names, so report the plain Chromium version underneath.
 app.userAgentFallback = app.userAgentFallback.replace(/\s(?:Electron|Liquid Browser|LiquidBrowser|liquid-browser|Glass-da-browser|glass-browser|GlassBrowser|Glass Browser)\/\S+/gi, "");
+// Wayland hides where a window is, which glass mode needs, so use the X11 mode that every Wayland desktop includes.
+if (process.platform === "linux" && app.isPackaged && process.env.DISPLAY && app.commandLine.getSwitchValue("ozone-platform") === "wayland" && !process.argv.some(a => a.startsWith("--ozone-platform="))) {
+  require("child_process").spawn(process.execPath, ["--ozone-platform=x11", ...process.argv.slice(1)], { detached: true, stdio: "ignore" }).unref();
+  process.exit(0);
+}
 const closing = process.argv.includes("--quit");
 if (!app.requestSingleInstanceLock() || closing) app.exit(0);
 
@@ -22,7 +27,7 @@ const ENGINES = {
   bing: ["Bing", "https://www.bing.com/search?q="]
 };
 const DEFAULTS = {
-  welcomed: false,
+  welcomed: false, ads: true, adsOff: [], adCount: 0,
   look: 0, apps: true, picture: "", auto: null, style: {}, live: true, glass: false, clarity: 55, off: [], engine: "google", open: [], bounds: null,
   favorites: [
     { title: "YouTube", url: "https://www.youtube.com/" }, { title: "Google", url: "https://www.google.com/" },
@@ -73,7 +78,7 @@ function push() {
       active: active && active.id,
       url: active && active.failed ? active.failed : url === HOME ? "" : url,
       back: !!c && c.navigationHistory.canGoBack(), forward: !!c && c.navigationHistory.canGoForward(),
-      loading: !!active && active.loading, fav: cfg.favorites.some(f => f.url === url), web: isWeb(url),
+      loading: !!active && active.loading, fav: lib.marked(url), ads: cfg.ads && !cfg.adsOff.includes(hostOf(url)), blocked: active?.blocked || 0, web: isWeb(url),
       style: cfg.style, glass: cfg.glass, siteOff: cfg.off.includes(hostOf(url)), under: url !== HOME, engine: (ENGINES[cfg.engine] || ENGINES.google)[0],
       zoom: c ? Math.round(c.getZoomFactor() * 100) : 100
     });
@@ -133,14 +138,15 @@ function updateGlass() {
     if (isWeb(c.getURL())) c.executeJavaScriptInIsolatedWorld(WORLD, [{ code: `globalThis.__glass&&__glass(${JSON.stringify(glassCfg())});0` }]).catch(() => {});
     else c.send("home", homeState());
   }
+  toLib("look", lookState());
 }
-const homeState = () => ({ welcomed: cfg.welcomed, picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, live: cfg.live, glass: cfg.glass, apps: cfg.apps, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
+const homeState = () => ({ welcomed: cfg.welcomed, picture: !!cfg.picture, style: cfg.style, auto: cfg.auto, live: cfg.live, glass: cfg.glass, apps: cfg.apps, ads: cfg.ads, clarity: cfg.clarity, engine: cfg.engine, engines: Object.entries(ENGINES).map(([k, v]) => [k, v[0]]), favorites: cfg.favorites.map(f => { const l = f.pic ? { d: f.pic, full: f.full } : logos.logo(f.url); return { title: f.title, url: f.url, own: !!f.pic, icon: l ? l.d : "", full: !!(l && l.full), small: !!(l && l.small), glyph: f.pic ? "" : logos.glyph(f.url) }; }) });
 
 // ---------- tabs ----------
 function addTab(url = HOME, { background = false, index } = {}) {
   const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, "page-preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   view.setBackgroundColor("#00000000");
-  const t = { id: nextId++, view, title: "New tab", icon: "", loading: false, failed: "", clear: true, html: true };
+  const t = { id: nextId++, view, title: "New tab", icon: "", loading: false, failed: "", clear: true, html: true, blocked: 0 };
   tabs.splice(index ?? tabs.length, 0, t);
   wire(t);
   layout();
@@ -181,20 +187,20 @@ function leaveFull() { if (pageFull) { pageFull = false; win.setFullScreen(false
 function wire(t) {
   const c = t.view.webContents;
   guard(c);
-  c.on("page-title-updated", (_, title) => { t.title = title; push(); });
+  c.on("page-title-updated", (_, title) => { t.title = title; lib.named(c.getURL(), title); push(); });
   c.on("page-favicon-updated", (_, l) => { t.icon = l.find(u => /^(https?|data):/.test(u)) || ""; push(); });
   c.on("did-start-loading", () => { t.loading = true; push(); });
   c.on("did-stop-loading", () => { t.loading = false; push(); });
-  c.on("did-start-navigation", d => { if (d.isMainFrame && !d.isSameDocument) { t.icon = ""; if (!d.url.startsWith("glass://error")) t.failed = ""; } });
+  c.on("did-start-navigation", d => { if (d.isMainFrame && !d.isSameDocument) { t.icon = ""; t.blocked = 0; if (!d.url.startsWith("glass://error")) t.failed = ""; } });
   const moved = () => { const u = c.getURL(); if (u === HOME) t.title = "New tab"; if (!u.startsWith("glass://error")) t.last = u; remember(); push(); };
   c.on("did-navigate", () => {
     // Drop the failed entry so Back skips past the error page.
     const h = c.navigationHistory, i = h.getActiveIndex();
     if (c.getURL().startsWith("glass://error") && i > 0 && h.getEntryAtIndex(i - 1)?.url === t.failed) h.removeEntryAtIndex(i - 1);
-    moved();
+    moved(); lib.visit(c.getURL(), c.getTitle());
   });
-  c.on("did-navigate-in-page", (_, u, main) => main && moved());
-  c.on("dom-ready", () => { t.fontKey = null; injectGlass(t); siteFont(t); });
+  c.on("did-navigate-in-page", (_, u, main) => { if (main) { moved(); lib.visit(u, c.getTitle()); } });
+  c.on("dom-ready", () => { t.fontKey = null; injectGlass(t); siteFont(t); adblock.tidy(c, code => c.executeJavaScriptInIsolatedWorld(WORLD + 1, [{ code }])); });
   c.on("did-fail-load", (_, code, desc, url, main) => {
     if (!main || code === -3 || url.startsWith("glass:")) return;
     t.failed = url;
@@ -215,6 +221,8 @@ function wire(t) {
 
 // Rules for every web page, including pop-up windows.
 function guard(c) {
+  const cid = c.id;
+  c.on("did-navigate", () => adblock.settled(cid)); c.on("destroyed", () => adblock.settled(cid));
   c.on("will-frame-navigate", e => {
     const from = e.initiator ? e.initiator.url : c.getURL();
     if (/^(https?|about|blob|data):/i.test(e.url)) return;
@@ -281,11 +289,52 @@ const focusUrl = () => { win.webContents.focus(); win.webContents.send("focus-ur
 const newTab = () => { addTab(); focusUrl(); };
 function toggleFav() {
   const u = wc()?.getURL(); if (!isWeb(u || "")) return;
-  const had = cfg.favorites.some(f => f.url === u);
-  if (!had) logos.load([u], () => toHomes("home", homeState()));
-  cfg.favorites = had ? cfg.favorites.filter(f => f.url !== u) : [...cfg.favorites, { title: (active.title || hostOf(u)).slice(0, 60), url: u }];
-  updateGlass();
+  lib.mark(u, active.title);
+  push();
 }
+// ---------- bookmarks, history, downloads and the ad blocker ----------
+const LIB = "glass://library/";
+const toLib = (ch, d) => { for (const t of tabs) if (t.view.webContents.getURL().startsWith(LIB)) t.view.webContents.send(ch, d); };
+const lookState = () => ({ glass: cfg.glass, style: cfg.style });
+function openLib(k) {
+  const t = tabs.find(t => t.view.webContents.getURL().startsWith(LIB));
+  if (t) { select(t.id); t.view.webContents.loadURL(LIB + "#" + k).catch(() => {}); } else if (active && active.view.webContents.getURL() === HOME) wc().loadURL(LIB + "#" + k).catch(() => {}); else addTab(LIB + "#" + k);
+}
+function setAds(on) { cfg.ads = !!on; save(); push(); toLib("changed", "ads"); toHomes("home", homeState()); if (on) adblock.update(); }
+function adsHere() {
+  const h = hostOf(wc()?.getURL() || ""); if (!h) return;
+  cfg.adsOff = cfg.adsOff.includes(h) ? cfg.adsOff.filter(x => x !== h) : [...cfg.adsOff, h];
+  save(); push(); toLib("changed", "ads"); reload();
+}
+function adMenu() {
+  const h = hostOf(wc()?.getURL() || ""), n = active?.blocked || 0;
+  Menu.buildFromTemplate([
+    { label: !cfg.ads ? "The ad blocker is off" : n === 1 ? "1 ad or tracker blocked here" : `${n} ads and trackers blocked here`, enabled: false }, { type: "separator" },
+    { label: `Block ads on ${h}`, type: "checkbox", enabled: cfg.ads, checked: cfg.ads && !cfg.adsOff.includes(h), click: adsHere },
+    { label: "Ad blocker", type: "checkbox", checked: cfg.ads, click: () => { setAds(!cfg.ads); reload(); } },
+    { type: "separator" }, { label: "Ad blocker settings", click: () => openLib("ads") }
+  ]).popup({ window: win });
+}
+const fromLib = e => e.senderFrame && !e.senderFrame.parent && e.senderFrame.url.startsWith(LIB);
+const LIBDO = {
+  look: lookState, list: lib.list, rename: lib.rename, clear: k => lib.clear(k), keep: lib.keep,
+  act: async (k, id) => {
+    if (k === "import") {
+      const r = await dialog.showOpenDialog(win, { title: "Choose a bookmarks file", properties: ["openFile"], filters: [{ name: "Bookmarks", extensions: ["html", "htm"] }] });
+      if (r.canceled || !r.filePaths[0]) return "";
+      try { const n = lib.importFile(await fs.promises.readFile(r.filePaths[0], "utf8")); push(); return n ? `Added ${n} bookmark${n === 1 ? "" : "s"}` : "No new bookmarks in that file"; } catch { return "Couldn't read that file"; }
+    }
+    if (k === "home") { const b = lib.act("find", id); return b ? saveSite({ url: b.url, title: b.title }) : ""; }
+    const out = await lib.act(k, id); push(); return typeof out === "string" ? out : "";
+  },
+  ads: () => ({ on: cfg.ads, off: cfg.adsOff, count: cfg.adCount, updated: adblock.updated() }),
+  setAds: (k, v) => {
+    if (k === "on") return setAds(v);
+    if (k === "block") { cfg.adsOff = cfg.adsOff.filter(x => x !== v); save(); push(); return toLib("changed", "ads"); }
+    if (k === "update") return adblock.update(true);
+  }
+};
+ipcMain.handle("lib", (e, f, ...a) => fromLib(e) && Object.hasOwn(LIBDO, f) ? LIBDO[f](...a) : null);
 function toggleSite() {
   const h = hostOf(wc()?.getURL() || ""); if (!h) return;
   cfg.off = cfg.off.includes(h) ? cfg.off.filter(x => x !== h) : [...cfg.off, h];
@@ -293,17 +342,17 @@ function toggleSite() {
 }
 const toggleGlass = () => { cfg.glass = !cfg.glass; updateGlass(); };
 async function clearData() {
-  const r = await dialog.showMessageBox(win, { type: "warning", message: "Clear browsing data?", detail: "This signs you out of every site and removes cookies, saved site data and cached files. Favorites stay. It can't be undone.", buttons: ["Clear", "Cancel"], defaultId: 1, cancelId: 1 });
+  const r = await dialog.showMessageBox(win, { type: "warning", message: "Clear browsing data?", detail: "This signs you out of every site and removes your history, cookies, saved site data and cached files. Bookmarks and your home page sites stay. It can't be undone.", buttons: ["Clear", "Cancel"], defaultId: 1, cancelId: 1 });
   if (r.response) return;
   await session.defaultSession.clearStorageData(); await session.defaultSession.clearCache();
-  granted.clear(); closed = [];
+  granted.clear(); closed = []; lib.clear("history");
   win.webContents.send("toast", { text: "Browsing data cleared" });
 }
 const CMD = {
   select, close: closeTab, new: newTab, reload: () => reload(), stop: () => wc()?.stop(),
   back: () => wc()?.navigationHistory.goBack(), forward: () => wc()?.navigationHistory.goForward(),
   go: s => { const u = typeof s === "string" && toUrl(s); if (u && wc()) { wc().loadURL(u).catch(() => {}); wc().focus(); } },
-  home: () => wc()?.loadURL(HOME).catch(() => {}), fav: toggleFav, glass: toggleGlass, page: () => wc()?.focus(),
+  ads: () => adMenu(), home: () => wc()?.loadURL(HOME).catch(() => {}), fav: toggleFav, glass: toggleGlass, page: () => wc()?.focus(),
   mute: id => { const c = tab(id)?.view.webContents; if (c) { c.setAudioMuted(!c.isAudioMuted()); push(); } },
   find: q => { const c = wc(); if (!c) return; q && q.text ? c.findInPage(q.text, { forward: !q.back, findNext: !!q.first }) : c.stopFindInPage("clearSelection"); },
   menu: () => menuTemplate().popup({ window: win }),
@@ -344,6 +393,8 @@ ipcMain.on("home-set", (e, k, v) => {
   if (k === "app") return void desktop.open(v).then(err => err && win.webContents.send("toast", { text: "Couldn't open that app" }));
   if (k === "welcomed") { cfg.welcomed = true; save(); return; }
   if (k === "about") return void addTab("glass://about/" + (["terms", "privacy", "credits"].includes(v) ? "#" + v : ""));
+  if (k === "ads") return setAds(v);
+  if (k === "library") return openLib(String(v));
   if (k === "glass") cfg.glass = !!v;
   else if (k === "apps" || k === "live") { cfg[k] = !!v; updateGlass(); return showApps(); }
   else if (k === "style") { cfg.style = v === "reset" ? Style.clean() : Style.clean(v, cfg.style); save(); push(); toHomes("home", homeState()); for (const t of tabs) siteFont(t); return; }
@@ -369,11 +420,15 @@ function menuTemplate() {
     { label: "Auto background (follow my desktop)", type: "checkbox", checked: cfg.auto, click: () => setAuto(!cfg.auto) },
     { label: web ? `Glass on ${hostOf(u)}` : "Glass on this site", type: "checkbox", enabled: web && cfg.glass, checked: web && !cfg.off.includes(hostOf(u)), click: toggleSite },
     { type: "separator" },
+    { label: "Bookmarks", accelerator: "CmdOrCtrl+Shift+O", click: () => openLib("bookmarks") },
+    { label: "History", accelerator: "CmdOrCtrl+H", click: () => openLib("history") },
+    { label: "Downloads", accelerator: "CmdOrCtrl+J", click: () => openLib("downloads") },
+    { label: cfg.ads ? "Ad blocker (on)" : "Ad blocker (off)", click: () => openLib("ads") },
+    { type: "separator" },
     { label: "Find in page", accelerator: "CmdOrCtrl+F", click: () => { win.webContents.focus(); win.webContents.send("find-open"); } },
     { label: "Zoom in", accelerator: "CmdOrCtrl+=", click: () => zoom(1) }, { label: "Zoom out", accelerator: "CmdOrCtrl+-", click: () => zoom(-1) }, { label: "Actual size", accelerator: "CmdOrCtrl+0", click: () => zoom(0) },
     { label: "Print…", accelerator: "CmdOrCtrl+P", enabled: web, click: () => wc()?.print() },
     { type: "separator" },
-    { label: "Open downloads folder", click: () => shell.openPath(app.getPath("downloads")) },
     { label: "Clear browsing data…", click: clearData },
     { label: `Liquid Browser ${app.getVersion()}: check for updates`, click: () => updater.check(true) },
     { label: "Show the tour", click: () => toHome("tour") },
@@ -387,7 +442,7 @@ function hotkeys() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: "Browser", submenu: [
     k("CmdOrCtrl+T", newTab), k("CmdOrCtrl+W", () => active && closeTab(active.id)), k("CmdOrCtrl+Shift+T", () => closed.length && addTab(closed.pop())),
     k("CmdOrCtrl+L", focusUrl), k("Alt+D", focusUrl), k("CmdOrCtrl+R", () => reload()), k("F5", () => reload()), k("CmdOrCtrl+Shift+R", () => reload(true)),
-    k("Alt+Left", CMD.back), k("Alt+Right", CMD.forward), k("CmdOrCtrl+D", toggleFav), k("CmdOrCtrl+F", () => { win.webContents.focus(); win.webContents.send("find-open"); }),
+    k("Alt+Left", CMD.back), k("Alt+Right", CMD.forward), k("CmdOrCtrl+D", toggleFav), k("CmdOrCtrl+Shift+O", () => openLib("bookmarks")), k("CmdOrCtrl+H", () => openLib("history")), k("CmdOrCtrl+J", () => openLib("downloads")), k("CmdOrCtrl+F", () => { win.webContents.focus(); win.webContents.send("find-open"); }),
     k("CmdOrCtrl+=", () => zoom(1)), k("CmdOrCtrl+Plus", () => zoom(1)), k("CmdOrCtrl+-", () => zoom(-1)), k("CmdOrCtrl+0", () => zoom(0)),
     k("Ctrl+Tab", () => step(1)), k("Ctrl+Shift+Tab", () => step(-1)), k("Alt+Shift+G", toggleGlass), k("CmdOrCtrl+P", () => wc()?.print()),
     k("F12", () => wc()?.toggleDevTools()), k("F11", () => win.setFullScreen(!win.isFullScreen())), k("CmdOrCtrl+Q", () => app.quit()),
@@ -419,6 +474,7 @@ let dl = 0;
 function handleDownloads(s) {
   s.on("will-download", (_, item) => {
     const id = ++dl;
+    lib.download(item);
     item.on("updated", () => { const n = item.getTotalBytes(); if (item.getSavePath()) win.webContents.send("toast", { id, text: `Downloading ${item.getFilename()}${n ? ` · ${Math.round(item.getReceivedBytes() / n * 100)}%` : ""}`, stay: true }); });
     item.once("done", (_, state) => {
       if (win.isDestroyed()) return;
@@ -488,7 +544,7 @@ function showApps() {
 }
 function status() {
   const { how, note, count } = desktop.status();
-  return `${count} apps found. ` + (how === "live" ? "Following your desktop." : `Windows didn't share their exact places, so these are a best guess (${note || "no reply"}).`) + ` Version ${app.getVersion()}`;
+  return `${count} apps found. ` + (how === "live" ? "Following your desktop." : process.platform === "linux" ? "Linux doesn't share their exact places, so these are a best guess." : `Windows didn't share their exact places, so these are a best guess (${note || "no reply"}).`) + ` Version ${app.getVersion()}`;
 }
 async function homeApps() {
   const all = await desktop.list(), spots = liveApps() && wall.display && desktop.placed(wall.display);
@@ -532,25 +588,36 @@ function createWindow() {
   win.webContents.once("did-finish-load", () => {
     const open = cfg.open.slice(0, 30), extra = argUrl(process.argv);
     wall.start(); wall.on(cfg.glass); syncApps(); moved();
-    updater.start({ toast: d => !win.isDestroyed() && win.webContents.send("toast", d) });
+    updater.start({ page: u => addTab(u), toast: d => !win.isDestroyed() && win.webContents.send("toast", d) });
     open.forEach(u => addTab(u, { background: true }));
     if (extra) addTab(extra); else if (open.length && cfg.welcomed) select(tabs[0].id); else if (cfg.welcomed) newTab(); else addTab();
   });
 }
 const argUrl = a => a.slice(1).find(isWeb);
 app.on("second-instance", (_, argv) => { if (argv.includes("--quit")) return app.quit(); if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); const u = argUrl(argv); if (u) addTab(u); });
-app.on("will-quit", () => desktop.stop());
+app.on("will-quit", () => { desktop.stop(); lib.write(); });
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
-  const pages = { home: "home.html", error: "error.html", about: "about.html" };
-  const assets = { "/tokens.css": "tokens.css", "/home.js": "home.js", "/lens.js": "lens.js", "/icon.png": "icon.png", "/tour.js": "tour.js", "/icon.js": "icon.js", "/style.js": "style.js", "/fonts.css": "fonts.css", "/drop.js": "drop.js", "/error.js": "error.js" };
+  const pages = { home: "home.html", error: "error.html", about: "about.html", library: "library.html" };
+  const assets = { "/tokens.css": "tokens.css", "/home.js": "home.js", "/lens.js": "lens.js", "/icon.png": "icon.png", "/tour.js": "tour.js", "/icon.js": "icon.js", "/style.js": "style.js", "/fonts.css": "fonts.css", "/drop.js": "drop.js", "/error.js": "error.js", "/library-page.js": "library-page.js" };
   protocol.handle("glass", r => {
+    // Our own pages only. Websites can't look inside the browser.
+    if (/^https?:/i.test(r.headers.get("origin") || r.referrer || r.headers.get("referer") || "")) return new Response("", { status: 403 });
     const u = new URL(r.url), f = u.pathname === "/" ? pages[u.hostname] : assets[u.pathname] || (/^\/fonts\/[\w-]+\.woff2$/.test(u.pathname) && u.pathname.slice(1));
     return f ? net.fetch(pathToFileURL(path.join(__dirname, f)).toString()) : new Response("Not found", { status: 404 });
   });
   permissions(session.defaultSession);
   handleDownloads(session.defaultSession);
+  lib.start(k => { toLib("changed", k); push(); });
+  const byId = id => tabs.find(t => !t.view.webContents.isDestroyed() && t.view.webContents.id === id);
+  adblock.start({
+    on: () => cfg.ads, off: h => cfg.adsOff.includes(h),
+    tab: id => {
+      const t = byId(id), c = t ? t.view.webContents : require("electron").webContents.fromId(id);
+      return c && { url: c.getURL(), hit: () => { cfg.adCount++; save(); if (t) { t.blocked++; push(); } } };
+    }
+  });
   hotkeys();
   createWindow();
 });

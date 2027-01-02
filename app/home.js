@@ -40,7 +40,7 @@ function draw(s) {
   if (!changes) dress(s.style);
   const h = document.documentElement;
   h.classList.toggle("glassy", s.glass); tiles(); h.classList.toggle("apps", s.glass && s.apps);
-  $("apps").checked = s.apps; if (!(s.glass && s.apps)) { $("desk").hidden = $("live").hidden = true; h.classList.remove("live"); last = ""; }
+  $("ads").checked = s.ads; $("apps").checked = s.apps; if (!(s.glass && s.apps)) { $("desk").hidden = $("live").hidden = true; h.classList.remove("live"); last = ""; }
   $("livesw").checked = s.live; $("lv").hidden = $("note").hidden = !s.apps;
   if (s.glass && s.apps) apps();
   $("auto").checked = s.auto; $("pick").textContent = s.picture ? "Change picture" : "Choose picture";
@@ -90,6 +90,8 @@ async function apps() {
 }
 takePictures(d => $("site").open ? sitePicture(d) : api.set("image", d));
 $("pick").onclick = () => api.set("picture", true); $("auto").onchange = e => api.set("auto", e.target.checked);
+$("ads").onchange = e => api.set("ads", e.target.checked);
+document.querySelectorAll("[data-lib]").forEach(b => b.onclick = () => api.set("library", b.dataset.lib));
 $("livesw").onchange = e => api.set("live", e.target.checked);
 $("apps").onchange = e => api.set("apps", e.target.checked);
 api.get().then(draw); api.on(draw);

@@ -16,6 +16,7 @@ class Wallpaper {
     const own = this.h.own();
     if (own && time(own)) return { file: own, style: "10", tile: "0", color: "20 24 32", own: true };
     if (process.env.GLASS_WALLPAPER) return { file: process.env.GLASS_WALLPAPER, style: "10", tile: "0", color: "0 0 0" };
+    if (process.platform === "linux") return require("./linux").wallpaper();
     if (process.platform !== "win32") return { file: "", color: "28 111 196" };
     const [d, c] = await Promise.all([reg("HKCU\\Control Panel\\Desktop"), reg("HKCU\\Control Panel\\Colors")]);
     const color = /^\d+ \d+ \d+$/.test(c.background || "") ? c.background : "28 111 196";

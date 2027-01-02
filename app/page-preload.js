@@ -12,3 +12,9 @@ if (location.protocol === "glass:" && location.hostname === "home") contextBridg
   onPos: f => ipcRenderer.on("pos", (_, p) => f(p)),
   on: f => ipcRenderer.on("home", (_, s) => f(s))
 });
+if (location.protocol === "glass:" && location.hostname === "library") contextBridge.exposeInMainWorld("library", {
+  list: (k, q, n) => ipcRenderer.invoke("lib", "list", k, q, n), act: (k, id) => ipcRenderer.invoke("lib", "act", k, id), rename: (id, t) => ipcRenderer.invoke("lib", "rename", id, t),
+  clear: k => ipcRenderer.invoke("lib", "clear", k), keep: v => ipcRenderer.invoke("lib", "keep", v), look: () => ipcRenderer.invoke("lib", "look"),
+  ads: () => ipcRenderer.invoke("lib", "ads"), setAds: (k, v) => ipcRenderer.invoke("lib", "setAds", k, v),
+  onLook: f => ipcRenderer.on("look", (_, s) => f(s)), onChange: f => ipcRenderer.on("changed", (_, k) => f(k))
+});

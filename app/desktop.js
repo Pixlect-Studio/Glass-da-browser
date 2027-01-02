@@ -104,6 +104,7 @@ const publish = l => {
 // The helper stays open and reports every time the desktop changes.
 function watch() {
   if (child || !wanted) return;
+  if (process.platform === "linux" && !process.env.GLASS_ICONS) { clearTimeout(retry); retry = setTimeout(watch, 10000); return void fromFolders().then(publish); }
   if (!helper || !fs.existsSync(helper)) note = "helper missing";
   if (!helper || !fs.existsSync(helper)) return void fromFolders().then(publish);
   let buf = "", got = false;
@@ -140,6 +141,7 @@ function placed(display) {
   });
 }
 async function fromFolders() {
+  if (process.platform === "linux") return require("./linux").apps();
   const dirs = process.env.GLASS_DESKTOP ? [process.env.GLASS_DESKTOP] : process.platform === "win32" ? [app.getPath("desktop"), path.join(process.env.PUBLIC || "C:\\Users\\Public", "Desktop")] : [];
   const found = [];
   for (const d of dirs) try {
@@ -159,6 +161,7 @@ async function fromFolders() {
 const open = async id => {
   const p = Number.isInteger(id) && paths[id];
   if (!p) return "";
+  if (process.platform === "linux") return require("./linux").launch(p);
   if (!p.startsWith("::{")) return shell.openPath(p);
   // Recycle Bin, This PC and friends have no file path.
   if (/^::\{[\w-]+\}(\\::\{[\w-]+\})*$/.test(p)) spawn(path.join(process.env.SystemRoot || "C:\\Windows", "explorer.exe"), ["shell:" + p], { detached: true, stdio: "ignore" }).on("error", () => {}).unref();

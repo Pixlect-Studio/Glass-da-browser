@@ -51,7 +51,8 @@ on("state", s => {
   url.placeholder = `Search ${s.engine} or type a website`;
   $("#back").disabled = !s.back; $("#forward").disabled = !s.forward;
   $("#reload").hidden = s.loading; $("#stop").hidden = !s.loading;
-  $("#fav").hidden = !s.web; $("#fav").classList.toggle("on", s.fav); $("#fav").title = s.fav ? "Remove from favorites (Ctrl+D)" : "Add to favorites (Ctrl+D)";
+  $("#fav").hidden = !s.web; $("#fav").classList.toggle("on", s.fav); $("#fav").title = $("#fav").ariaLabel = s.fav ? "Remove bookmark (Ctrl+D)" : "Bookmark this page (Ctrl+D)";
+  const a = $("#ads"); a.hidden = !s.web; a.classList.toggle("off", !s.ads); $("#adx").setAttribute("d", s.ads ? "m9 12 2.200 2.200L15.200 10" : "M5 4.500 19 20"); a.lastChild.textContent = s.ads && s.blocked ? (s.blocked > 99 ? "99+" : s.blocked) : ""; a.title = a.ariaLabel = s.ads ? `${s.blocked} ads and trackers blocked` : "Ads are allowed here";
   const g = s.glass;
   $("#glass").classList.toggle("on", g); $("#glass").setAttribute("aria-pressed", g);
   $("#glass").title = s.glass && s.siteOff ? "Glass mode is on, but off for this site (change it in the menu)" : `Glass mode is ${s.glass ? "on" : "off"} (Alt+Shift+G)`;
@@ -62,7 +63,7 @@ url.onfocus = () => { if (!typed) show(); setTimeout(() => url.select()); };
 url.onblur = () => { typed = false; show(); };
 url.onkeydown = e => { if (e.key === "Escape") { url.blur(); cmd("page"); } };
 $("#addr").onsubmit = e => { e.preventDefault(); if (url.value.trim()) { const v = url.value; url.blur(); cmd("go", v); } };
-for (const id of ["new", "back", "forward", "home", "fav", "reload", "stop", "glass", "menu"]) $("#" + id).onclick = () => cmd(id);
+for (const id of ["new", "back", "forward", "home", "fav", "ads", "reload", "stop", "glass", "menu"]) $("#" + id).onclick = () => cmd(id);
 on("focus-url", () => { url.focus(); url.select(); });
 
 const find = $("#find"), fi = find.querySelector("input"), fc = find.querySelector("small");
